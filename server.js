@@ -28,32 +28,34 @@ const rand = (min, max) => min + Math.random() * (max - min);
 const clamp = (v, min = 0, max = 100) => Math.max(min, Math.min(max, v));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
+// Strict block centers: -48, -24, 0, 24, 48. Roads are at -36, -12, 12, 36 (width 5.6 + sidewalks = 7.2).
+// Every building stays strictly inside its block (max w/d = 14) so ZERO buildings touch any road!
 const BUILDINGS = [
-  { id: 1,  type: 'park',     name: 'Центральный парк',     label: '🌴 Парк',          x: 0,   z: 0,   w: 16, d: 16, h: 0.35, color: 0x2e7d32, style: 'park' },
-  { id: 2,  type: 'police',   name: 'Полицейский участок',  label: '🚓 Полиция',       x: -24, z: 0,   w: 11, d: 9,  h: 9,    color: 0x2b4c7e, style: 'civic' },
+  { id: 1,  type: 'park',     name: 'Центральный парк',     label: '🌴 Парк',          x: 0,   z: 0,   w: 14, d: 14, h: 0.35, color: 0x2e7d32, style: 'park' },
+  { id: 2,  type: 'police',   name: 'Полицейский участок',  label: '🚓 Полиция',       x: -24, z: 0,   w: 11, d: 10, h: 9,    color: 0x2b4c7e, style: 'civic' },
   { id: 3,  type: 'hospital', name: 'Городская больница',   label: '🏥 Больница',      x: 24,  z: 0,   w: 12, d: 10, h: 11,   color: 0xdce4ee, style: 'civic' },
-  { id: 4,  type: 'school',   name: 'Школа',                label: '🏫 Школа',         x: 0,   z: -24, w: 12, d: 9,  h: 7.5,  color: 0xc97b36, style: 'brick' },
-  { id: 5,  type: 'cafe',     name: 'Кафе «Vice»',          label: '☕ Кафе «Vice»',   x: -10, z: -24, w: 7,  d: 7,  h: 5.5,  color: 0xec4899, style: 'neon' },
-  { id: 6,  type: 'shop',     name: 'Супермаркет 24/7',     label: '🛒 Магазин 24/7',  x: 10,  z: 24,  w: 10, d: 8,  h: 6,    color: 0x0284c7, style: 'neon' },
-  { id: 7,  type: 'office',   name: 'Бизнес-центр',         label: '🏢 Бизнес-центр',  x: 0,   z: 24,  w: 10, d: 9,  h: 20,   color: 0x3b4d63, style: 'glass' },
-  { id: 8,  type: 'cafe',     name: 'Бар «Malibu»',         label: '🍸 Бар «Malibu»',  x: -24, z: 24,  w: 8,  d: 7,  h: 5.5,  color: 0xa855f7, style: 'neon' },
-  { id: 9,  type: 'factory',  name: 'Завод',                label: '🏭 Завод',         x: 24,  z: 24,  w: 13, d: 11, h: 10,   color: 0x57534e, style: 'industrial' },
-  { id: 10, type: 'alley',    name: 'Темный переулок',      label: '🌑 Переулок',      x: -24, z: -24, w: 8,  d: 8,  h: 0.2,  color: 0x1e293b, style: 'alley' },
-  { id: 11, type: 'office',   name: 'IT-Технопарк',         label: '💻 Технопарк',     x: -24, z: -35, w: 9,  d: 6,  h: 13,   color: 0x334155, style: 'glass' },
-  { id: 12, type: 'shop',     name: 'Рынок',                label: '🍎 Рынок',         x: 24,  z: -24, w: 10, d: 9,  h: 5,    color: 0x0d9488, style: 'stucco' },
-  { id: 13, type: 'home',     name: 'ЖК «Северный»',        label: '🏠 ЖК «Северный»', x: -46, z: -24, w: 9,  d: 9,  h: 14,   color: 0x7c8594, style: 'glass' },
-  { id: 14, type: 'home',     name: 'Дом на Набережной',    label: '🏠 Набережная',    x: -46, z: 0,   w: 9,  d: 9,  h: 10,   color: 0xa16e54, style: 'brick' },
-  { id: 15, type: 'home',     name: 'Таунхаус Запад',       label: '🏠 Таунхаус',      x: -46, z: 24,  w: 9,  d: 9,  h: 7.5,  color: 0xd4a373, style: 'stucco' },
-  { id: 16, type: 'home',     name: 'ЖК «Рассвет»',         label: '🏠 ЖК «Рассвет»',  x: 0,   z: -46, w: 9,  d: 9,  h: 16,   color: 0x475569, style: 'glass' },
-  { id: 17, type: 'home',     name: 'Виллы Восток',         label: '🏠 Виллы',         x: 24,  z: -46, w: 9,  d: 9,  h: 6.5,  color: 0xe2c799, style: 'stucco' },
-  { id: 18, type: 'home',     name: 'ЖК «Парковый»',        label: '🏠 ЖК «Парковый»', x: 46,  z: 0,   w: 9,  d: 9,  h: 17,   color: 0x4b5563, style: 'glass' },
-  { id: 19, type: 'home',     name: 'ЖК «Горизонт»',        label: '🏠 ЖК «Горизонт»', x: 0,   z: 46,  w: 9,  d: 9,  h: 18,   color: 0x334155, style: 'glass' },
-  { id: 20, type: 'home',     name: 'Рабочий квартал',      label: '🏠 Рабочий кв-л',  x: 46,  z: 24,  w: 9,  d: 9,  h: 8.5,  color: 0x78716c, style: 'brick' }
+  { id: 4,  type: 'school',   name: 'Школа',                label: '🏫 Школа',         x: 0,   z: -24, w: 12, d: 10, h: 7.5,  color: 0xc97b36, style: 'brick' },
+  { id: 5,  type: 'cafe',     name: 'Кафе «Vice»',          label: '☕ Кафе «Vice»',   x: -24, z: 24,  w: 10, d: 9,  h: 5.5,  color: 0xec4899, style: 'neon' },
+  { id: 6,  type: 'shop',     name: 'Супермаркет 24/7',     label: '🛒 Магазин 24/7',  x: 24,  z: -24, w: 11, d: 9,  h: 6,    color: 0x0284c7, style: 'neon' },
+  { id: 7,  type: 'office',   name: 'Бизнес-центр',         label: '🏢 Бизнес-центр',  x: 0,   z: 24,  w: 11, d: 10, h: 20,   color: 0x3b4d63, style: 'glass' },
+  { id: 8,  type: 'factory',  name: 'Завод',                label: '🏭 Завод',         x: 24,  z: 24,  w: 12, d: 11, h: 10,   color: 0x57534e, style: 'industrial' },
+  { id: 9,  type: 'alley',    name: 'Темный переулок',      label: '🌑 Переулок',      x: -24, z: -24, w: 10, d: 10, h: 0.2,  color: 0x1e293b, style: 'alley' },
+  { id: 10, type: 'home',     name: 'ЖК «Северный»',        label: '🏠 ЖК «Северный»', x: -48, z: -24, w: 10, d: 10, h: 14,   color: 0x7c8594, style: 'glass' },
+  { id: 11, type: 'home',     name: 'Дом на Набережной',    label: '🏠 Набережная',    x: -48, z: 0,   w: 10, d: 10, h: 10,   color: 0xa16e54, style: 'brick' },
+  { id: 12, type: 'home',     name: 'Таунхаус Запад',       label: '🏠 Таунхаус',      x: -48, z: 24,  w: 10, d: 10, h: 7.5,  color: 0xd4a373, style: 'stucco' },
+  { id: 13, type: 'home',     name: 'ЖК «Рассвет»',         label: '🏠 ЖК «Рассвет»',  x: 0,   z: -48, w: 10, d: 10, h: 16,   color: 0x475569, style: 'glass' },
+  { id: 14, type: 'home',     name: 'Виллы Восток',         label: '🏠 Виллы',         x: 24,  z: -48, w: 10, d: 10, h: 6.5,  color: 0xe2c799, style: 'stucco' },
+  { id: 15, type: 'home',     name: 'ЖК «Парковый»',        label: '🏠 ЖК «Парковый»', x: 48,  z: 0,   w: 10, d: 10, h: 17,   color: 0x4b5563, style: 'glass' },
+  { id: 16, type: 'home',     name: 'ЖК «Горизонт»',        label: '🏠 ЖК «Горизонт»', x: 0,   z: 48,  w: 10, d: 10, h: 18,   color: 0x334155, style: 'glass' },
+  { id: 17, type: 'home',     name: 'Рабочий квартал',      label: '🏠 Рабочий кв-л',  x: 48,  z: 24,  w: 10, d: 10, h: 8.5,  color: 0x78716c, style: 'brick' },
+  { id: 18, type: 'home',     name: 'Общежитие №1',         label: '🏠 Общежитие',     x: -24, z: -48, w: 10, d: 10, h: 9,    color: 0x6b7280, style: 'brick' },
+  { id: 19, type: 'home',     name: 'Южный квартал',        label: '🏠 Южный кв-л',    x: -24, z: 48,  w: 10, d: 10, h: 11,   color: 0x64748b, style: 'concrete' },
+  { id: 20, type: 'home',     name: 'Восточный дом',        label: '🏠 Восточный дом', x: 48,  z: -24, w: 10, d: 10, h: 12,   color: 0x8b5e4b, style: 'brick' }
 ];
 
 let world = null;
 let lastDayChecked = 0;
-let pendingFX = []; // Sent to clients on each tick
+let pendingFX = [];
 
 function createCitizen(opts = {}) {
   const gender = opts.gender || (Math.random() < 0.5 ? 'M' : 'F');
@@ -80,8 +82,10 @@ function createCitizen(opts = {}) {
     gender, age,
     homeId: home.id, workId: null, role: 'worker',
     money: opts.money ?? Math.floor(rand(200, 1500)),
-    x: home.x + rand(-4, 4), z: home.z + rand(-4, 4),
-    tx: null, tz: null, facing: rand(0, Math.PI * 2),
+    x: home.x + rand(-2.5, 2.5), z: home.z + rand(-2.5, 2.5),
+    waypoints: [],
+    facing: rand(0, Math.PI * 2),
+    posture: 'stand', // 'stand' | 'sit' | 'sleep'
     state: 'idle', pendingState: 'idle', stateTimer: 0, jailTimer: 0, cooldown: 0,
     hunger: rand(70, 100), energy: rand(70, 100), health: rand(80, 100),
     kindness, lawfulness, trust, stress: rand(5, 35),
@@ -117,7 +121,8 @@ function assignRole(c, initial = false) {
 function initWorld() {
   world = {
     speed: 1,
-    totalGameSeconds: 16.5 * 3600,
+    totalGameSeconds: 15 * 3600,
+    lastRealTimestamp: Date.now(),
     weather: 'clear',
     weatherTimer: 1800,
     nextId: 1,
@@ -141,7 +146,7 @@ function initWorld() {
       world.citizens.push(child);
     }
   }
-  addChronicle('Сервер 24/7 запущен. 80 жителей начали автономную жизнь.', 'info');
+  addChronicle('Город ожил. 80 жителей начинают автономную жизнь.', 'info');
   lastDayChecked = Math.floor(world.totalGameSeconds / GAME_SECONDS_PER_DAY);
 }
 
@@ -174,11 +179,32 @@ function addMemory(c, text) {
   if (c.memories.length > 14) c.memories.pop();
 }
 
+// Sidewalk-aligned Manhattan pathfinding so citizens walk along streets/sidewalks instead of cutting through walls
+function snapSidewalk(val) {
+  const roads = [-36, -12, 12, 36];
+  let best = roads[0], bestD = 999;
+  for (const r of roads) {
+    if (Math.abs(val - r) < bestD) { bestD = Math.abs(val - r); best = r; }
+  }
+  return best + (val > best ? 3.3 : -3.3);
+}
+
 function sendTo(c, b, nextState, actionText, shortBadge, thought) {
   if (!b) return;
-  const spread = (b.type === 'park' || b.type === 'alley') ? 0.42 : 0.62;
-  c.tx = b.x + rand(-b.w * spread, b.w * spread);
-  c.tz = b.z + rand(-b.d * spread, b.d * spread);
+  let destX = b.x + rand(-2.8, 2.8);
+  let destZ = b.z + rand(-2.8, 2.8);
+  if (nextState === 'resting' && b.type === 'home') { destX = b.x - 2.2; destZ = b.z - 2.0; }
+  else if (nextState === 'working' && (b.type === 'office' || b.type === 'school')) { destX = b.x + rand(-2.2, 2.2); destZ = b.z + rand(-1.5, 1.5); }
+
+  const swX1 = snapSidewalk(c.x), swZ1 = snapSidewalk(c.z);
+  const swX2 = snapSidewalk(destX), swZ2 = snapSidewalk(destZ);
+  c.waypoints = [
+    { x: swX1, z: swZ1 },
+    { x: swX2, z: swZ1 },
+    { x: swX2, z: swZ2 },
+    { x: destX, z: destZ }
+  ];
+  c.posture = 'stand';
   c.state = 'moving';
   c.pendingState = nextState;
   c.actionText = actionText;
@@ -190,6 +216,7 @@ function stepWorld(realDt) {
   if (world.speed === 0) return;
   const gameDt = realDt * world.speed * TIME_SCALE_X1;
   world.totalGameSeconds += gameDt;
+  world.lastRealTimestamp = Date.now();
   const cal = getCalendar();
 
   world.weatherTimer -= gameDt;
@@ -222,8 +249,9 @@ function stepWorld(realDt) {
 
     if (c.state === 'jailed') {
       c.jailTimer -= gameDt;
+      c.posture = 'sit';
       if (c.jailTimer <= 0) {
-        c.state = 'idle'; c.actionText = 'Вышел(ла) из участка'; c.shortBadge = '🔓 Свобода';
+        c.state = 'idle'; c.posture = 'stand'; c.actionText = 'Вышел(ла) из участка'; c.shortBadge = '🔓 Свобода';
         if (Math.random() < 0.45) { c.lawfulness = clamp(c.lawfulness + 18); c.thought = 'Пора менять жизнь.'; addMemory(c, 'Отсидел(а) срок и решил(а) исправиться.'); }
         else { c.trust = clamp(c.trust - 12); c.stress = clamp(c.stress + 10); c.thought = 'В следующий раз буду осторожнее.'; addMemory(c, 'Вышел(а) из-под ареста с обидой.'); }
         assignRole(c);
@@ -231,18 +259,24 @@ function stepWorld(realDt) {
       continue;
     }
 
-    if (c.state === 'moving' && c.tx !== null) {
-      const dx = c.tx - c.x, dz = c.tz - c.z, dist = Math.hypot(dx, dz);
-      const step = (c.role === 'police' ? 5.2 : c.age >= 65 ? 2.6 : 4.0) * (gameDt / 9.6);
+    if (c.state === 'moving' && c.waypoints && c.waypoints.length > 0) {
+      const wp = c.waypoints[0];
+      const dx = wp.x - c.x, dz = wp.z - c.z, dist = Math.hypot(dx, dz);
+      const step = (c.role === 'police' ? 5.0 : c.age >= 65 ? 2.5 : 3.8) * (gameDt / 9.6);
       if (dist > 0.01) c.facing = Math.atan2(dx, dz);
-      if (dist <= step || dist < 0.4) {
-        c.x = c.tx; c.z = c.tz; c.state = c.pendingState; c.stateTimer = rand(1800, 5400);
-        if (c.state === 'resting') { c.actionText = 'Отдыхает дома'; c.shortBadge = '😴 Отдых'; }
-        else if (c.state === 'working') { c.actionText = c.role === 'child' ? 'Учится в школе' : 'На работе'; c.shortBadge = c.role === 'child' ? '📚 Учится' : '💼 Работает'; }
-        else if (c.state === 'shopping') { c.money = Math.max(0, c.money - 25); c.hunger = 100; c.actionText = 'Ест в кафе'; c.shortBadge = '☕ Перекус'; }
-        else if (c.state === 'socializing') { c.stress = clamp(c.stress - 12); c.actionText = 'Гуляет'; c.shortBadge = '🚶 Отдыхает'; }
-        else if (c.state === 'patrol') { c.actionText = 'Патрулирует'; c.shortBadge = '🚔 Патруль'; }
-        else if (c.state === 'prowl') { c.actionText = 'Высматривает цель'; c.shortBadge = '🕵️ Охота'; }
+      if (dist <= step || dist < 0.45) {
+        c.x = wp.x; c.z = wp.z;
+        c.waypoints.shift();
+        if (c.waypoints.length === 0) {
+          c.state = c.pendingState;
+          c.stateTimer = rand(1800, 5400);
+          if (c.state === 'resting') { c.actionText = 'Спит / отдыхает дома'; c.shortBadge = '😴 Дома'; c.posture = 'sleep'; }
+          else if (c.state === 'working') { c.actionText = c.role === 'child' ? 'Учится за партой' : 'Работает в помещении'; c.shortBadge = c.role === 'child' ? '📚 Учится' : '💼 Работает'; c.posture = 'sit'; }
+          else if (c.state === 'shopping') { c.money = Math.max(0, c.money - 25); c.hunger = 100; c.actionText = 'Обедает в кафе'; c.shortBadge = '☕ Ест'; c.posture = 'sit'; }
+          else if (c.state === 'socializing') { c.stress = clamp(c.stress - 12); c.actionText = 'Отдыхает в городе'; c.shortBadge = '🚶 Отдыхает'; c.posture = 'stand'; }
+          else if (c.state === 'patrol') { c.actionText = 'Патрулирует район'; c.shortBadge = '🚔 Патруль'; c.posture = 'stand'; }
+          else if (c.state === 'prowl') { c.actionText = 'Высматривает цель'; c.shortBadge = '🕵️ Охота'; c.posture = 'stand'; }
+        }
       } else {
         c.x += (dx / dist) * step; c.z += (dz / dist) * step;
       }
@@ -256,6 +290,7 @@ function stepWorld(realDt) {
       continue;
     }
 
+    c.posture = 'stand';
     const home = BUILDINGS.find(b => b.id === c.homeId);
     if (c.hunger < 30) sendTo(c, pick(BUILDINGS.filter(b => b.type === 'cafe' || b.type === 'shop')), 'shopping', 'Идет перекусить', '☕ Идет есть', 'Пора поесть.');
     else if (c.health < 45) { c.health = clamp(c.health + 40); sendTo(c, BUILDINGS[2], 'resting', 'Идет в больницу', '🏥 К врачу', 'Нужно к врачу.'); }
@@ -266,17 +301,17 @@ function stepWorld(realDt) {
     else sendTo(c, pick(BUILDINGS.filter(b => ['park', 'cafe', 'shop'].includes(b.type))), 'socializing', 'Идет прогуляться', '🚶 Гуляет', 'Хочется развеяться.');
   }
 
-  if (Math.random() < 0.09 * (gameDt / 10)) processInteractions();
+  if (Math.random() < 0.12 * (gameDt / 10)) processInteractions();
 }
 
 function checkPolice(cop) {
   for (const t of world.citizens) {
     if (t.id === cop.id || t.state === 'jailed') continue;
-    if (t.role === 'criminal' && Math.hypot(t.x - cop.x, t.z - cop.z) < 11 && Math.random() < 0.2) {
-      pendingFX.push({ x1: cop.x, z1: cop.z, x2: t.x, z2: t.z, color: 0x3b82f6, text: '🚓 Арест!' });
-      t.state = 'jailed'; t.jailTimer = rand(18000, 36000); t.x = -24; t.z = 0;
+    if (t.role === 'criminal' && Math.hypot(t.x - cop.x, t.z - cop.z) < 11 && Math.random() < 0.22) {
+      pendingFX.push({ x1: cop.x, z1: cop.z, x2: t.x, z2: t.z, color: 0x3b82f6, text: '🚓 Стоять! Вы арестованы!' });
+      t.state = 'jailed'; t.posture = 'sit'; t.jailTimer = rand(18000, 36000); t.x = -24; t.z = 0; t.waypoints = [];
       t.money = Math.max(0, t.money - 150);
-      t.actionText = 'Арестован(а)'; t.shortBadge = '⛓️ Арест';
+      t.actionText = 'В камере участка'; t.shortBadge = '⛓️ Арест';
       t.thought = 'Черт, полиция сработала быстро!';
       addMemory(t, `Задержан(а) офицером ${cop.name}.`);
       cop.money += 60; cop.cooldown = 1200;
@@ -287,11 +322,25 @@ function checkPolice(cop) {
   }
 }
 
+const DIALOGUES = [
+  ['«Привет! Как дела на работе?»', '«Все отлично, правда устал немного.»'],
+  ['«Слышал, в переулке вчера кого-то обокрали?»', '«Да, надо быть осторожнее вечером.»'],
+  ['«Отличная сегодня погода!»', '«Согласен, приятно прогуляться.»'],
+  ['«Цены в магазине опять выросли...»', '«Это точно, приходится экономить.»'],
+  ['«Не видел(а) нового соседа?»', '«Да, вроде спокойный человек.»']
+];
+
 function processInteractions() {
   if (world.citizens.length < 2) return;
-  const a = pick(world.citizens), b = pick(world.citizens);
-  if (a.id === b.id || a.state === 'jailed' || b.state === 'jailed') return;
-  if (Math.hypot(a.x - b.x, a.z - b.z) > 7) return;
+  const a = pick(world.citizens);
+  if (a.state === 'jailed' || a.state === 'resting') return;
+  let b = null, bestD = 7.5;
+  for (const other of world.citizens) {
+    if (other.id === a.id || other.state === 'jailed' || other.state === 'resting') continue;
+    const d = Math.hypot(other.x - a.x, other.z - a.z);
+    if (d < bestD) { bestD = d; b = other; }
+  }
+  if (!b) return;
 
   a.facing = Math.atan2(b.x - a.x, b.z - a.z);
   b.facing = Math.atan2(a.x - b.x, a.z - b.z);
@@ -307,7 +356,7 @@ function processInteractions() {
     a.thought = `Удалось стащить $${stolen}.`;
     addMemory(a, `Кража у ${b.name} (+$${stolen}).`);
     world.stats.crimes++;
-    pendingFX.push({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, color: 0xf43f5e, text: `🕵️ -$${stolen}` });
+    pendingFX.push({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, color: 0xf43f5e, text: `🕵️ Гони деньги! (-$${stolen})` });
     addChronicle(`🕵️ ${a.name} ограбил(а) ${b.name} на $${stolen}`, 'crime');
   } else if (a.kindness > 75 && a.money > 800 && (b.money < 150 || b.stress > 65) && a.cooldown <= 0) {
     const gift = Math.floor(rand(80, 200));
@@ -320,19 +369,27 @@ function processInteractions() {
     if (!a.friends.includes(b.id)) a.friends.push(b.id);
     if (!b.friends.includes(a.id)) b.friends.push(a.id);
     world.stats.charity++;
-    pendingFX.push({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, color: 0x10b981, text: `💚 +$${gift}` });
+    pendingFX.push({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, color: 0x10b981, text: `💚 Держи $${gift}, не унывай!` });
     addChronicle(`💚 Филантроп ${a.name} помог(ла) ${b.name} ($${gift})`, 'charity');
   } else if (a.age >= 18 && b.age >= 18 && !a.enemies.includes(b.id)) {
+    // Stop and actually talk!
+    a.state = 'talking'; a.waypoints = []; a.stateTimer = 1400; a.actionText = `Общается с ${b.name}`; a.shortBadge = '💬 Общается';
+    b.state = 'talking'; b.waypoints = []; b.stateTimer = 1400; b.actionText = `Общается с ${a.name}`; b.shortBadge = '💬 Общается';
+    const dlg = pick(DIALOGUES);
+    a.thought = dlg[0]; b.thought = dlg[1];
+
     if (!a.friends.includes(b.id) && a.trust > 35 && b.trust > 35) {
       a.friends.push(b.id); b.friends.push(a.id);
-      pendingFX.push({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, color: 0x38bdf8, text: '💬 Общаются' });
+      pendingFX.push({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, color: 0x38bdf8, text: `💬 ${dlg[0]}` });
     } else if (!a.partnerId && !b.partnerId && a.gender !== b.gender && Math.abs(a.age - b.age) <= 15 && a.friends.includes(b.id) && Math.random() < 0.25) {
       a.partnerId = b.id; b.partnerId = a.id; b.homeId = a.homeId;
       a.thought = `Я влюбился(лась) в ${b.name}!`;
       b.thought = `Мы с ${a.name} теперь вместе!`;
       addMemory(a, `Отношения с ${b.name}.`); addMemory(b, `Отношения с ${a.name}.`);
-      pendingFX.push({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, color: 0xec4899, text: '❤️ Пара!' });
+      pendingFX.push({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, color: 0xec4899, text: '❤️ Давай жить вместе!' });
       addChronicle(`❤️ ${a.name} и ${b.name} стали парой`, 'love');
+    } else {
+      pendingFX.push({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, color: 0x38bdf8, text: `💬 ${dlg[0]}` });
     }
   }
 }
@@ -366,6 +423,18 @@ function handleNewDay(cal) {
   if (world.citizens.length < 55) world.citizens.push(createCitizen());
 }
 
+function catchUpOfflineTime() {
+  if (!world.lastRealTimestamp) return;
+  const elapsedSec = Math.min(86400, Math.max(0, (Date.now() - world.lastRealTimestamp) / 1000));
+  if (elapsedSec > 5 && world.speed > 0) {
+    const steps = Math.min(600, Math.floor(elapsedSec / 2));
+    const dtPerStep = elapsedSec / Math.max(1, steps);
+    for (let i = 0; i < steps; i++) stepWorld(dtPerStep);
+    pendingFX = [];
+    console.log(`Caught up ${Math.round(elapsedSec)}s of offline city life.`);
+  }
+}
+
 async function loadState() {
   if (SUPABASE_URL && SUPABASE_KEY) {
     try {
@@ -376,7 +445,9 @@ async function loadState() {
         const rows = await res.json();
         if (rows[0]?.data?.citizens?.length) {
           world = rows[0].data;
+          world.buildings = BUILDINGS;
           lastDayChecked = Math.floor(world.totalGameSeconds / GAME_SECONDS_PER_DAY);
+          catchUpOfflineTime();
           console.log('Loaded world from Supabase');
           return;
         }
@@ -388,7 +459,9 @@ async function loadState() {
       const parsed = JSON.parse(fs.readFileSync(SAVE_FILE, 'utf8'));
       if (parsed?.citizens?.length) {
         world = parsed;
+        world.buildings = BUILDINGS;
         lastDayChecked = Math.floor(world.totalGameSeconds / GAME_SECONDS_PER_DAY);
+        catchUpOfflineTime();
         console.log('Loaded world from local JSON');
         return;
       }
@@ -398,6 +471,7 @@ async function loadState() {
 }
 
 async function saveState() {
+  world.lastRealTimestamp = Date.now();
   try { fs.writeFileSync(SAVE_FILE, JSON.stringify(world)); } catch (e) {}
   if (SUPABASE_URL && SUPABASE_KEY) {
     try {
