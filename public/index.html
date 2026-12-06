@@ -10,12 +10,12 @@
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: 'Inter', system-ui, sans-serif; background: #070b12; color: #e2e8f0; user-select: none; touch-action: none; }
     #canvas-wrap { position: fixed; inset: 0; z-index: 1; }
     #labels-layer { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
-    .bldg-label { position: absolute; transform: translate(-50%, -100%); background: rgba(10,14,23,0.84); border: 1px solid rgba(251,146,60,0.35); color: #f8fafc; font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 6px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
-    .citizen-pill { position: absolute; transform: translate(-50%, -100%); background: rgba(15,23,42,0.8); border: 1px solid rgba(148,163,184,0.3); color: #e2e8f0; font-size: 9.5px; padding: 1px 5px; border-radius: 9999px; white-space: nowrap; }
-    .event-bubble { position: absolute; transform: translate(-50%, -100%); background: rgba(10,14,23,0.94); border: 1.5px solid #38bdf8; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; white-space: nowrap; }
-    .glass { background: rgba(11,15,25,0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(148,163,184,0.18); }
+    .bldg-label { position: absolute; transform: translate(-50%, -100%); background: rgba(10,14,23,0.84); border: 1px solid rgba(251,146,60,0.35); color: #f8fafc; font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+    .citizen-pill { position: absolute; transform: translate(-50%, -100%); background: rgba(15,23,42,0.82); border: 1px solid rgba(148,163,184,0.3); color: #e2e8f0; font-size: 9.5px; padding: 1px 5px; border-radius: 9999px; white-space: nowrap; }
+    .event-bubble { position: absolute; transform: translate(-50%, -100%); background: rgba(10,14,23,0.94); border: 1.5px solid #38bdf8; color: #fff; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 8px; max-width: 210px; text-align: center; }
+    .glass { background: rgba(11,15,25,0.84); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(148,163,184,0.2); }
     .scrollbar-thin::-webkit-scrollbar { width: 4px; }
-    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.3); border-radius: 9999px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 9999px; }
   </style>
   <script type="importmap">
     {
@@ -61,18 +61,18 @@
       </div>
     </div>
 
-    <div class="glass rounded-xl px-2.5 py-1.5 shadow-xl pointer-events-auto flex flex-wrap items-center gap-2">
-      <div class="hidden sm:grid grid-cols-4 gap-2.5 text-center text-[11px] pr-2 border-r border-slate-700/70">
+    <div class="glass rounded-xl px-2.5 py-1.5 shadow-xl pointer-events-auto flex flex-wrap items-center gap-1.5">
+      <div class="hidden md:grid grid-cols-4 gap-2.5 text-center text-[11px] pr-2 border-r border-slate-700/70">
         <div><div class="text-slate-400 text-[9px]">Прест.</div><div id="stat-crimes" class="font-semibold text-rose-400">0</div></div>
         <div><div class="text-slate-400 text-[9px]">Аресты</div><div id="stat-arrests" class="font-semibold text-blue-400">0</div></div>
         <div><div class="text-slate-400 text-[9px]">Помощь</div><div id="stat-charity" class="font-semibold text-emerald-400">0</div></div>
         <div><div class="text-slate-400 text-[9px]">Рожд/Ум</div><div id="stat-lifecycle" class="font-semibold text-amber-300">0/0</div></div>
       </div>
-      <div class="flex items-center gap-1">
-        <button id="btn-toggle-labels" class="px-2 py-1 rounded bg-amber-600/80 text-[11px] text-white">🏷️<span class="hidden sm:inline"> Вывески</span></button>
-        <button id="btn-reset-cam" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200">🎥<span class="hidden sm:inline"> Центр</span></button>
-        <button id="btn-toggle-chronicle" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200">📜 Хроника</button>
-      </div>
+      <button id="btn-open-roster" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-[11px] font-semibold text-white">👥 Жители</button>
+      <button id="btn-toggle-xray" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200" title="Прозрачные стены (как в The Sims)">🏠 Внутри</button>
+      <button id="btn-toggle-labels" class="px-2 py-1 rounded bg-amber-600/80 text-[11px] text-white">🏷️</button>
+      <button id="btn-reset-cam" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200">🎥</button>
+      <button id="btn-toggle-chronicle" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200">📜</button>
     </div>
   </div>
 
@@ -90,7 +90,7 @@
         <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-300">Хроника города</span>
         <span class="text-[10px] text-slate-400">Общий мир 24/7</span>
       </div>
-      <div id="chronicle-list" class="space-y-1 max-h-28 sm:max-h-36 overflow-y-auto scrollbar-thin pr-1 text-[11px]"></div>
+      <div id="chronicle-list" class="space-y-1 max-h-24 sm:max-h-32 overflow-y-auto scrollbar-thin pr-1 text-[11px]"></div>
     </div>
   </div>
 
@@ -117,13 +117,36 @@
       <div class="bg-slate-900/75 rounded-lg p-2 border border-slate-700/50">
         <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-0.5">Сейчас делает</div>
         <div id="insp-action" class="text-slate-200 font-medium mb-1.5">...</div>
-        <div class="text-[10px] uppercase tracking-wider text-amber-400 mb-0.5">💭 Мысли</div>
+        <div class="text-[10px] uppercase tracking-wider text-amber-400 mb-0.5">💭 Мысли / Реплика</div>
         <div id="insp-thought" class="text-slate-200 italic leading-relaxed">«...»</div>
       </div>
       <div><div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Состояние</div><div class="space-y-1" id="insp-needs"></div></div>
       <div><div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Характер</div><div class="space-y-1" id="insp-traits"></div></div>
       <div><div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Семья и связи</div><div id="insp-relations" class="text-slate-300 space-y-0.5"></div></div>
       <div><div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Память</div><div id="insp-memories" class="space-y-1 text-[11px] text-slate-400"></div></div>
+    </div>
+  </div>
+
+  <!-- Full Citizen Roster Modal -->
+  <div id="roster-modal" class="fixed inset-0 z-40 bg-black/65 hidden items-center justify-center p-3">
+    <div class="glass rounded-xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-3.5 border-b border-slate-700/60 flex items-center justify-between gap-2">
+        <h3 class="text-sm sm:text-base font-bold text-white">👥 Все жители города (<span id="roster-count">0</span>)</h3>
+        <button id="btn-close-roster" class="text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800 text-xs">✕ Закрыть</button>
+      </div>
+      <div class="p-2.5 border-b border-slate-700/60 flex flex-wrap gap-2 items-center">
+        <input id="roster-search" type="text" placeholder="Поиск по имени..." class="flex-1 min-w-[140px] bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white outline-none focus:border-sky-500" />
+        <select id="roster-filter" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white outline-none">
+          <option value="all">Все роли</option>
+          <option value="police">Полиция</option>
+          <option value="criminal">Преступники</option>
+          <option value="philanthropist">Филантропы</option>
+          <option value="worker">Рабочие / Врачи / Учителя</option>
+          <option value="child">Школьники</option>
+          <option value="retired">Пенсионеры</option>
+        </select>
+      </div>
+      <div id="roster-list" class="flex-1 overflow-y-auto scrollbar-thin p-2 space-y-1.5 text-xs"></div>
     </div>
   </div>
 
@@ -149,11 +172,11 @@
       25: '1 игровой час = 15 сек',
       50: '1 игровой час = 7.5 сек'
     };
+    const ROLE_NAMES = { child: 'Школьник', worker: 'Рабочий', police: 'Полицейский', criminal: 'Преступник', philanthropist: 'Филантроп', doctor: 'Врач', teacher: 'Учитель', retired: 'Пенсионер' };
 
     const rand = (min, max) => min + Math.random() * (max - min);
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
-    // Procedural Textures
     function makeAsphaltTex() {
       const c = document.createElement('canvas'); c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
@@ -181,10 +204,6 @@
       const c = document.createElement('canvas'); c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#' + hex.toString(16).padStart(6, '0'); ctx.fillRect(0, 0, 256, 256);
-      for (let y = 0; y < 256; y += 8) {
-        ctx.fillStyle = y % 16 === 0 ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.04)';
-        ctx.fillRect(0, y, 256, 2);
-      }
       const cols = style === 'glass' ? 6 : 4, rows = style === 'glass' ? 7 : 5;
       const px = 256 / cols, py = 216 / rows;
       for (let r = 0; r < rows; r++) for (let cl = 0; cl < cols; cl++) {
@@ -205,7 +224,7 @@
     scene.fog = new THREE.FogExp2(0x7ec8e3, 0.0042);
 
     const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.5, 450);
-    camera.position.set(38, 32, 38);
+    camera.position.set(36, 30, 36);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(innerWidth, innerHeight);
@@ -221,17 +240,15 @@
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2.1;
-    controls.minDistance = 8; controls.maxDistance = 140;
+    controls.minDistance = 7; controls.maxDistance = 140;
 
     const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.4);
     sunLight.position.set(60, 80, 45); sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.left = -78; sunLight.shadow.camera.right = 78;
     sunLight.shadow.camera.top = 78; sunLight.shadow.camera.bottom = -78;
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
-    scene.add(sunLight, ambientLight);
+    scene.add(sunLight, new THREE.AmbientLight(0xffffff, 0.45));
 
-    // Clouds
     const clouds = [], cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.65 });
     for (let i = 0; i < 12; i++) {
       const cg = new THREE.Group();
@@ -247,7 +264,6 @@
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(170, 170), groundMat);
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
-    // Roads, Sidewalks & Crosswalks
     const aspH = makeAsphaltTex(); aspH.repeat.set(16, 1);
     const aspV = makeAsphaltTex(); aspV.repeat.set(16, 1);
     const roadMatH = new THREE.MeshStandardMaterial({ map: aspH, roughness: 0.8 });
@@ -272,7 +288,7 @@
       }
     }));
 
-    // Traffic Cars
+    // Cars strictly on ROAD_LINES with zero building collisions
     const cars = [], carBeams = [];
     const carCols = [0xdc2626, 0xf59e0b, 0x2563eb, 0x059669, 0xe2e8f0, 0x1e293b, 0xdb2777];
     for (let i = 0; i < 14; i++) {
@@ -305,7 +321,6 @@
       scene.add(grp); cars.push({ grp, axis, dir, speed: rand(7, 12) });
     }
 
-    // Weather particles
     const pCount = 900, pGeo = new THREE.BufferGeometry(), pPos = new Float32Array(pCount*3);
     for (let i = 0; i < pCount; i++) { pPos[i*3] = rand(-75,75); pPos[i*3+1] = rand(0,45); pPos[i*3+2] = rand(-75,75); }
     pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
@@ -323,9 +338,9 @@
     const bldgGroup = new THREE.Group(); scene.add(bldgGroup);
     const citizenGroup = new THREE.Group(); scene.add(citizenGroup);
     const fxGroup = new THREE.Group(); scene.add(fxGroup);
-    const actors = new Map(), buildingMats = [], streetLamps = [], lightPools = [], treeLeaves = [];
+    const actors = new Map(), buildingShells = [], buildingMats = [], streetLamps = [], lightPools = [], treeLeaves = [];
     const activeFX = [], floatingBubbles = [];
-    let latestWorld = null, buildingsBuilt = false, selectedId = null, followSelected = false, showLabels = true, labelEls = [], wasNight = null;
+    let latestWorld = null, buildingsBuilt = false, selectedId = null, followSelected = false, showLabels = true, forceXray = false, labelEls = [], wasNight = null;
 
     function addPalm(x, z) {
       const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 4.2, 6), new THREE.MeshStandardMaterial({ color: 0x785032 }));
@@ -337,6 +352,42 @@
         f.position.set(x+Math.sin(ang)*0.9, 4.1, z+Math.cos(ang)*0.9);
         f.rotation.y = ang; f.rotation.x = 0.35; f.castShadow = true;
         bldgGroup.add(f); treeLeaves.push(f);
+      }
+    }
+
+    // Sims-style 3D interior furniture so you see people at home/work/cafe!
+    function buildInterior(b) {
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(b.w - 0.3, b.d - 0.3), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 }));
+      floor.rotation.x = -Math.PI/2; floor.position.set(b.x, 0.18, b.z);
+      bldgGroup.add(floor);
+
+      if (b.type === 'home' || b.type === 'hospital') {
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.55, 1.3), new THREE.MeshStandardMaterial({ color: 0x3b82f6 }));
+        bed.position.set(b.x - 2.2, 0.45, b.z - 2.0);
+        const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 1.1), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        pillow.position.set(b.x - 2.9, 0.78, b.z - 2.0);
+        const tbl = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.7, 1.5), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+        tbl.position.set(b.x + 1.8, 0.45, b.z + 1.8);
+        bldgGroup.add(bed, pillow, tbl);
+      } else if (b.type === 'office' || b.type === 'school') {
+        [[-2, -1.5], [2, -1.5], [-2, 1.5], [2, 1.5]].forEach(([dx, dz]) => {
+          const desk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.7, 1.0), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+          desk.position.set(b.x + dx, 0.45, b.z + dz);
+          const mon = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.1), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+          mon.position.set(b.x + dx, 1.05, b.z + dz - 0.2);
+          bldgGroup.add(desk, mon);
+        });
+      } else if (b.type === 'cafe' || b.type === 'shop') {
+        const counter = new THREE.Mesh(new THREE.BoxGeometry(4.5, 1.0, 1.2), new THREE.MeshStandardMaterial({ color: 0xb45309 }));
+        counter.position.set(b.x, 0.6, b.z - 2.2);
+        bldgGroup.add(counter);
+        [[-2, 1.5], [2, 1.5]].forEach(([tx, tz]) => {
+          const t = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.7, 10), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+          t.position.set(b.x + tx, 0.45, b.z + tz); bldgGroup.add(t);
+        });
+      } else if (b.type === 'police') {
+        const bars = new THREE.Mesh(new THREE.BoxGeometry(3.5, 2.2, 0.15), new THREE.MeshStandardMaterial({ color: 0x94a3b8, wireframe: true }));
+        bars.position.set(b.x, 1.2, b.z - 1.5); bldgGroup.add(bars);
       }
     }
 
@@ -353,29 +404,18 @@
           const water = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 0.7, 16), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.1, metalness: 0.6 }));
           water.position.set(b.x, 0.48, b.z);
           bldgGroup.add(p, fount, water);
-          [[-5.5,-5.5],[5.5,-5.5],[-5.5,5.5],[5.5,5.5]].forEach(([tx,tz]) => addPalm(b.x+tx, b.z+tz));
+          [[-5,-5],[5,-5],[-5,5],[5,5]].forEach(([tx,tz]) => addPalm(b.x+tx, b.z+tz));
         } else if (b.type !== 'alley') {
+          buildInterior(b);
           const dayTex = makeFacadeTex(b.color, b.style, false);
           const nightTex = makeFacadeTex(b.color, b.style, true);
-          const sm = new THREE.MeshStandardMaterial({ map: dayTex, roughness: b.style === 'glass' ? 0.25 : 0.75, metalness: b.style === 'glass' ? 0.4 : 0.05 });
-          const rm = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+          const sm = new THREE.MeshStandardMaterial({ map: dayTex, roughness: b.style === 'glass' ? 0.25 : 0.75, transparent: true, opacity: 1.0 });
+          const rm = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, transparent: true, opacity: 1.0 });
           buildingMats.push({ mat: sm, dayTex, nightTex });
-          const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), [sm, sm, rm, rm, sm, sm]);
-          m.position.set(b.x, b.h/2, b.z); m.castShadow = true; m.receiveShadow = true;
-          const par = new THREE.Mesh(new THREE.BoxGeometry(b.w+0.3, 0.35, b.d+0.3), rm); par.position.set(b.x, b.h+0.15, b.z);
-          bldgGroup.add(m, par);
-          if (b.type === 'police') {
-            const bc = new THREE.Mesh(new THREE.BoxGeometry(2.2,0.7,1.2), new THREE.MeshBasicMaterial({ color: 0x3b82f6 })); bc.position.set(b.x, b.h+0.5, b.z); bldgGroup.add(bc);
-          } else if (b.type === 'hospital') {
-            const c1 = new THREE.Mesh(new THREE.BoxGeometry(2.8,0.45,0.8), new THREE.MeshBasicMaterial({ color: 0xef4444 })); c1.position.set(b.x, b.h+0.4, b.z);
-            const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.8,0.45,2.8), new THREE.MeshBasicMaterial({ color: 0xef4444 })); c2.position.set(b.x, b.h+0.4, b.z);
-            bldgGroup.add(c1, c2);
-          } else if (b.type === 'cafe') {
-            [[-2.2, b.d/2+1.6],[2.2, b.d/2+1.6]].forEach(([ox, oz]) => {
-              const umb = new THREE.Mesh(new THREE.ConeGeometry(1.1, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0xec4899 }));
-              umb.position.set(b.x+ox, 2.2, b.z+oz); umb.castShadow = true; bldgGroup.add(umb);
-            });
-          }
+          const shell = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), [sm, sm, rm, rm, sm, sm]);
+          shell.position.set(b.x, b.h/2, b.z); shell.castShadow = true; shell.receiveShadow = true;
+          bldgGroup.add(shell);
+          buildingShells.push({ b, shell, sm, rm });
         }
         const el = document.createElement('div');
         el.className = 'bldg-label'; el.textContent = b.label || b.name;
@@ -401,6 +441,7 @@
       const skin = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.7 });
       const hair = new THREE.MeshStandardMaterial({ color: c.role === 'police' ? 0x1d4ed8 : (c.hairColor || 0x1c1917) });
 
+      const bodyPivot = new THREE.Group();
       const legL = new THREE.Mesh(new THREE.BoxGeometry(0.18*s, 0.65*s, 0.2*s), pants); legL.position.set(-0.12*s, 0.35*s, 0); legL.castShadow = true;
       const legR = new THREE.Mesh(new THREE.BoxGeometry(0.18*s, 0.65*s, 0.2*s), pants); legR.position.set(0.12*s, 0.35*s, 0); legR.castShadow = true;
       const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46*s, 0.65*s, 0.26*s), shirt); torso.position.y = 0.98*s; torso.castShadow = true;
@@ -408,10 +449,12 @@
       const armR = new THREE.Mesh(new THREE.BoxGeometry(0.14*s, 0.56*s, 0.16*s), shirt); armR.position.set(0.32*s, 0.95*s, 0); armR.castShadow = true;
       const head = new THREE.Mesh(new THREE.BoxGeometry(0.3*s, 0.32*s, 0.3*s), skin); head.position.y = 1.48*s; head.castShadow = true;
       const hr = new THREE.Mesh(new THREE.BoxGeometry(0.33*s, 0.14*s, 0.34*s), hair); hr.position.y = 1.63*s;
+      bodyPivot.add(legL, legR, torso, armL, armR, head, hr);
+
       const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 2.2, 8), new THREE.MeshBasicMaterial({ visible: false }));
       hit.position.y = 1.1; hit.userData.cid = c.id;
-      g.add(legL, legR, torso, armL, armR, head, hr, hit);
-      g.userData = { legL, legR, armL, armR, shirt, cid: c.id, phase: Math.random()*6 };
+      g.add(bodyPivot, hit);
+      g.userData = { bodyPivot, legL, legR, armL, armR, shirt, cid: c.id, phase: Math.random()*6 };
       return g;
     }
 
@@ -427,13 +470,14 @@
         if (msg.fx?.length) {
           msg.fx.forEach(f => {
             activeFX.push({ ...f, ttl: 2.2 });
-            floatingBubbles.push({ x: f.x1, y: 2.5, z: f.z1, text: f.text, ttl: 3.5, border: '#' + f.color.toString(16).padStart(6, '0') });
+            floatingBubbles.push({ x: f.x1, y: 2.5, z: f.z1, text: f.text, ttl: 4.0, border: '#' + f.color.toString(16).padStart(6, '0') });
           });
         }
         buildFallbackCity(latestWorld.buildings);
         syncActors(latestWorld);
         renderHUD(latestWorld);
         if (selectedId) renderInspector();
+        if (!document.getElementById('roster-modal').classList.contains('hidden')) renderRoster();
       };
     }
     connectWS();
@@ -457,11 +501,10 @@
             model = createFallbackHuman(c);
           }
           citizenGroup.add(model);
-          a = { model, mixer, actions, cur: null, tx: c.x, tz: c.z, state: c.state, facing: c.facing };
+          a = { model, mixer, actions, cur: null, tx: c.x, tz: c.z, state: c.state, posture: c.posture, facing: c.facing };
           actors.set(c.id, a);
         }
-        a.tx = c.x; a.tz = c.z; a.state = c.state; a.facing = c.facing;
-        a.model.visible = c.state !== 'jailed';
+        a.tx = c.x; a.tz = c.z; a.state = c.state; a.posture = c.posture; a.facing = c.facing;
         if (a.model.userData.shirt) a.model.userData.shirt.color.setHex(c.color);
         if (a.mixer) {
           const act = c.state === 'moving' ? a.actions.walk : a.actions.idle;
@@ -528,18 +571,62 @@
       if (!selectedId || !latestWorld) return;
       const c = latestWorld.citizens.find(x => x.id === selectedId);
       if (!c) return;
-      const roles = { child: 'Школьник', worker: 'Рабочий', police: 'Полицейский', criminal: 'Преступник', philanthropist: 'Филантроп', doctor: 'Врач', teacher: 'Учитель', retired: 'Пенсионер' };
       document.getElementById('insp-name').textContent = c.name;
-      document.getElementById('insp-role-badge').textContent = roles[c.role] || 'Житель';
+      document.getElementById('insp-role-badge').textContent = ROLE_NAMES[c.role] || 'Житель';
       document.getElementById('insp-sub').textContent = `${c.age} лет · ${c.gender === 'M' ? 'Муж.' : 'Жен.'}`;
       document.getElementById('insp-money').textContent = `$${Math.floor(c.money)}`;
       document.getElementById('insp-action').textContent = c.actionText;
-      document.getElementById('insp-thought').textContent = `«${c.thought}»`;
+      document.getElementById('insp-thought').textContent = c.thought;
       const bar = (l, v, col) => `<div><div class="flex justify-between text-[11px]"><span>${l}</span><span>${Math.round(v)}%</span></div><div class="h-1.5 bg-slate-800 rounded-full"><div class="h-full ${col} rounded-full" style="width:${Math.round(v)}%"></div></div></div>`;
       document.getElementById('insp-needs').innerHTML = bar('Сытость', c.hunger, 'bg-amber-400') + bar('Энергия', c.energy, 'bg-sky-400') + bar('Здоровье', c.health, 'bg-emerald-400');
       document.getElementById('insp-traits').innerHTML = bar('Доброта', c.kindness, 'bg-emerald-500') + bar('Законопослушность', c.lawfulness, 'bg-blue-500') + bar('Доверие', c.trust, 'bg-teal-400') + bar('Стресс', c.stress, 'bg-rose-500');
       document.getElementById('insp-relations').innerHTML = `<div>Детей: ${c.childrenIds.length} · Друзей: ${c.friends.length} · Врагов: ${c.enemies.length}</div>`;
       document.getElementById('insp-memories').innerHTML = c.memories.map(m => `<div class="bg-slate-900/50 px-2 py-1 rounded">• ${m}</div>`).join('');
+    }
+
+    function renderRoster() {
+      if (!latestWorld) return;
+      const q = document.getElementById('roster-search').value.trim().toLowerCase();
+      const f = document.getElementById('roster-filter').value;
+      const list = latestWorld.citizens.filter(c => {
+        if (q && !c.name.toLowerCase().includes(q)) return false;
+        if (f === 'all') return true;
+        if (f === 'worker') return ['worker', 'doctor', 'teacher'].includes(c.role);
+        return c.role === f;
+      });
+      document.getElementById('roster-count').textContent = list.length;
+      document.getElementById('roster-list').innerHTML = list.map(c => `
+        <div data-id="${c.id}" class="roster-row flex items-center justify-between gap-2 bg-slate-900/70 hover:bg-slate-800 border border-slate-700/50 rounded-lg p-2 cursor-pointer transition">
+          <div>
+            <div class="font-semibold text-white">${c.name} <span class="text-[10px] text-slate-400 font-normal">(${c.age} л.)</span></div>
+            <div class="text-[11px] text-slate-300">${ROLE_NAMES[c.role] || 'Житель'} · ${c.actionText}</div>
+            <div class="text-[10px] text-slate-400">Доброта: ${Math.round(c.kindness)}% · Закон: ${Math.round(c.lawfulness)}% · Стресс: ${Math.round(c.stress)}%</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-mono font-bold text-emerald-400">$${Math.floor(c.money)}</div>
+            <div class="text-[10px] text-sky-400">Перейти →</div>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.roster-row').forEach(row => {
+        row.onclick = () => {
+          const cid = Number(row.dataset.id);
+          selectedId = cid;
+          followSelected = true;
+          document.getElementById('btn-follow-citizen').textContent = '👁️ Слежение: ВКЛ';
+          document.getElementById('roster-modal').classList.add('hidden');
+          document.getElementById('roster-modal').classList.remove('flex');
+          document.getElementById('inspector-panel').classList.remove('hidden');
+          document.getElementById('inspector-panel').classList.add('flex');
+          if (actors.has(cid)) {
+            const p = actors.get(cid).model.position;
+            controls.target.set(p.x, 1, p.z);
+            camera.position.set(p.x + 14, 14, p.z + 14);
+          }
+          renderInspector();
+        };
+      });
     }
 
     const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -565,11 +652,26 @@
     document.querySelectorAll('.speed-btn').forEach(btn => {
       btn.onclick = () => ws?.readyState === 1 && ws.send(JSON.stringify({ type: 'setSpeed', speed: Number(btn.dataset.speed) }));
     });
+    document.getElementById('btn-open-roster').onclick = () => {
+      document.getElementById('roster-modal').classList.remove('hidden');
+      document.getElementById('roster-modal').classList.add('flex');
+      renderRoster();
+    };
+    document.getElementById('btn-close-roster').onclick = () => {
+      document.getElementById('roster-modal').classList.add('hidden');
+      document.getElementById('roster-modal').classList.remove('flex');
+    };
+    document.getElementById('roster-search').oninput = renderRoster;
+    document.getElementById('roster-filter').onchange = renderRoster;
+    document.getElementById('btn-toggle-xray').onclick = () => {
+      forceXray = !forceXray;
+      document.getElementById('btn-toggle-xray').className = forceXray ? 'px-2 py-1 rounded bg-sky-600 text-[11px] text-white' : 'px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200';
+    };
     document.getElementById('btn-toggle-labels').onclick = () => { showLabels = !showLabels; };
     document.getElementById('btn-toggle-chronicle').onclick = () => { document.getElementById('chronicle-box').classList.toggle('hidden'); };
     document.getElementById('btn-close-insp').onclick = () => { selectedId = null; followSelected = false; document.getElementById('inspector-panel').classList.add('hidden'); };
     document.getElementById('btn-follow-citizen').onclick = () => { followSelected = !followSelected; document.getElementById('btn-follow-citizen').textContent = followSelected ? '👁️ Слежение: ВКЛ' : '👁️ Следить камерой'; };
-    document.getElementById('btn-reset-cam').onclick = () => { followSelected = false; controls.target.set(0, 0, 0); camera.position.set(38, 32, 38); };
+    document.getElementById('btn-reset-cam').onclick = () => { followSelected = false; controls.target.set(0, 0, 0); camera.position.set(36, 30, 36); };
 
     const clock = new THREE.Clock(), tmpV = new THREE.Vector3();
     function animate() {
@@ -598,11 +700,36 @@
         a.model.position.z += (a.tz - a.model.position.z) * 0.25;
         a.model.rotation.y = a.facing;
         a.mixer?.update(dt);
-        if (a.model.userData.legL && a.state === 'moving') {
-          const sw = Math.sin(t * 10 + a.model.userData.phase) * 0.5;
-          a.model.userData.legL.rotation.x = sw; a.model.userData.legR.rotation.x = -sw;
-          a.model.userData.armL.rotation.x = -sw * 0.8; a.model.userData.armR.rotation.x = sw * 0.8;
+        if (a.model.userData.bodyPivot) {
+          const bp = a.model.userData.bodyPivot;
+          if (a.posture === 'sleep') { bp.rotation.x = -Math.PI / 2; bp.position.y = 0.65; }
+          else if (a.posture === 'sit') { bp.rotation.x = 0; bp.position.y = -0.25; a.model.userData.legL.rotation.x = -1.3; a.model.userData.legR.rotation.x = -1.3; }
+          else {
+            bp.rotation.x = 0; bp.position.y = 0;
+            if (a.state === 'moving') {
+              const sw = Math.sin(t * 10 + a.model.userData.phase) * 0.5;
+              a.model.userData.legL.rotation.x = sw; a.model.userData.legR.rotation.x = -sw;
+              a.model.userData.armL.rotation.x = -sw * 0.8; a.model.userData.armR.rotation.x = sw * 0.8;
+            } else if (a.state === 'talking') {
+              const tk = Math.sin(t * 11 + a.model.userData.phase) * 0.45 - 0.5;
+              a.model.userData.legL.rotation.x = 0; a.model.userData.legR.rotation.x = 0;
+              a.model.userData.armL.rotation.x = tk; a.model.userData.armR.rotation.x = -tk * 0.6 - 0.3;
+            } else {
+              a.model.userData.legL.rotation.x = 0; a.model.userData.legR.rotation.x = 0;
+              a.model.userData.armL.rotation.x = 0; a.model.userData.armR.rotation.x = 0;
+            }
+          }
         }
+      });
+
+      // Sims-style X-Ray transparency when zoomed in or forceXray is active
+      const camDist = camera.position.distanceTo(controls.target);
+      buildingShells.forEach(({ b, shell, sm, rm }) => {
+        const dToTarget = Math.hypot(b.x - controls.target.x, b.z - controls.target.z);
+        const seeInside = forceXray || (camDist < 34 && dToTarget < 18);
+        sm.opacity = seeInside ? 0.16 : 1.0;
+        rm.opacity = seeInside ? 0.08 : 1.0;
+        shell.castShadow = !seeInside;
       });
 
       while (fxGroup.children.length) fxGroup.remove(fxGroup.children[0]);
@@ -632,10 +759,10 @@
 
       document.querySelectorAll('.citizen-pill, .event-bubble').forEach(el => el.remove());
       const labelsLayer = document.getElementById('labels-layer');
-      if (latestWorld && camera.position.distanceTo(controls.target) < 46) {
+      if (latestWorld && camDist < 46) {
         let count = 0;
         for (const c of latestWorld.citizens) {
-          if (c.state === 'jailed' || count >= 20) continue;
+          if (count >= 20) continue;
           tmpV.set(c.x, 2.0, c.z).project(camera);
           if (tmpV.z <= 1 && tmpV.z >= -1) {
             const p = document.createElement('div');
