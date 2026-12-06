@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Автономный 3D Город 24/7</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: 'Inter', system-ui, sans-serif; background: #070b12; color: #e2e8f0; user-select: none; touch-action: none; }
+    #canvas-wrap { position: fixed; inset: 0; z-index: 1; }
+    #labels-layer { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+    .bldg-label { position: absolute; transform: translate(-50%, -100%); background: rgba(10,14,23,0.84); border: 1px solid rgba(251,146,60,0.35); color: #f8fafc; font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+    .citizen-pill { position: absolute; transform: translate(-50%, -100%); background: rgba(15,23,42,0.82); border: 1px solid rgba(148,163,184,0.3); color: #e2e8f0; font-size: 9.5px; padding: 1px 5px; border-radius: 9999px; white-space: nowrap; }
+    .event-bubble { position: absolute; transform: translate(-50%, -100%); background: rgba(10,14,23,0.94); border: 1.5px solid #38bdf8; color: #fff; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 8px; max-width: 210px; text-align: center; }
+    .glass { background: rgba(11,15,25,0.84); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(148,163,184,0.2); }
+    .scrollbar-thin::-webkit-scrollbar { width: 4px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 9999px; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="labels-layer"></div>
+
+  <!-- Top HUD -->
+  <div class="fixed top-2.5 left-2.5 right-2.5 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+    <div class="glass rounded-xl px-3 py-2 shadow-xl pointer-events-auto flex flex-wrap items-center gap-3 max-w-full">
+      <div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span id="season-icon" class="text-base">🌸</span>
+          <span id="world-date" class="text-xs sm:text-sm font-semibold text-white">Подключение...</span>
+          <span id="world-time" class="text-xs sm:text-sm font-mono font-bold text-amber-400 bg-amber-950/50 px-1.5 py-0.5 rounded">--:--</span>
+          <span id="conn-dot" class="text-[10px] text-amber-300">🟡</span>
+        </div>
+        <div class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5">
+          <span id="weather-label">Ясно</span>
+          <span>•</span>
+          <span id="pop-summary">Жителей: 0</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-0.5">
+        <div class="flex items-center gap-1 flex-wrap" id="speed-buttons">
+          <button data-speed="0" class="speed-btn px-1.5 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300">⏸</button>
+          <button data-speed="1" class="speed-btn px-1.5 py-0.5 rounded text-[11px] bg-amber-600 text-white font-semibold">x1</button>
+          <button data-speed="2" class="speed-btn px-1.5 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300">x2</button>
+          <button data-speed="5" class="speed-btn px-1.5 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300">x5</button>
+          <button data-speed="10" class="speed-btn px-1.5 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300">x10</button>
+          <button data-speed="25" class="speed-btn px-1.5 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300">x25</button>
+          <button data-speed="50" class="speed-btn px-1.5 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300">x50</button>
+        </div>
+        <div class="text-[10px] text-amber-300 font-medium" id="hour-duration-label">1 игровой час = 6 мин 15 сек (сутки 2 ч 30 мин)</div>
+      </div>
+    </div>
+
+    <div class="glass rounded-xl px-2.5 py-1.5 shadow-xl pointer-events-auto flex flex-wrap items-center gap-1.5">
+      <div class="hidden md:grid grid-cols-4 gap-2.5 text-center text-[11px] pr-2 border-r border-slate-700/70">
+        <div><div class="text-slate-400 text-[9px]">Прест.</div><div id="stat-crimes" class="font-semibold text-rose-400">0</div></div>
+        <div><div class="text-slate-400 text-[9px]">Аресты</div><div id="stat-arrests" class="font-semibold text-blue-400">0</div></div>
+        <div><div class="text-slate-400 text-[9px]">Помощь</div><div id="stat-charity" class="font-semibold text-emerald-400">0</div></div>
+        <div><div class="text-slate-400 text-[9px]">Рожд/Ум</div><div id="stat-lifecycle" class="font-semibold text-amber-300">0/0</div></div>
+      </div>
+      <button id="btn-open-roster" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-[11px] font-semibold text-white">👥 Жители</button>
+      <button id="btn-toggle-xray" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200" title="Прозрачные стены (как в The Sims)">🏠 Внутри</button>
+      <button id="btn-toggle-labels" class="px-2 py-1 rounded bg-amber-600/80 text-[11px] text-white">🏷️</button>
+      <button id="btn-reset-cam" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200">🎥</button>
+      <button id="btn-toggle-chronicle" class="px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200">📜</button>
+    </div>
+  </div>
+
+  <!-- Bottom Left Chronicle -->
+  <div id="chronicle-box" class="fixed bottom-2.5 left-2.5 z-20 w-72 sm:w-80 max-w-[calc(100vw-1.25rem)] flex flex-col gap-1.5 pointer-events-none">
+    <div class="glass rounded-lg px-2 py-1 text-[10px] text-slate-300 pointer-events-auto flex flex-wrap gap-x-2 gap-y-0.5">
+      <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-500 inline-block"></span>Коп</span>
+      <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span>Бандит</span>
+      <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>Филантроп</span>
+      <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-400 inline-block"></span>Житель</span>
+      <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>Школьник</span>
+    </div>
+    <div class="glass rounded-xl p-2.5 shadow-xl pointer-events-auto">
+      <div class="flex items-center justify-between mb-1">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-300">Хроника города</span>
+        <span class="text-[10px] text-slate-400">Общий мир 24/7</span>
+      </div>
+      <div id="chronicle-list" class="space-y-1 max-h-24 sm:max-h-32 overflow-y-auto scrollbar-thin pr-1 text-[11px]"></div>
+    </div>
+  </div>
+
+  <!-- Right Panel: Citizen Inspector -->
+  <div id="inspector-panel" class="fixed top-24 right-2.5 bottom-2.5 z-30 w-76 sm:w-80 max-w-[calc(100vw-1.25rem)] glass rounded-xl p-3.5 shadow-2xl hidden flex-col overflow-hidden">
+    <div class="flex items-start justify-between gap-2 pb-2 border-b border-slate-700/60">
+      <div>
+        <div class="flex items-center gap-2">
+          <h2 id="insp-name" class="text-sm sm:text-base font-bold text-white leading-tight">Имя</h2>
+          <span id="insp-role-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200">Роль</span>
+        </div>
+        <div id="insp-sub" class="text-[11px] text-slate-400 mt-0.5">Возраст</div>
+      </div>
+      <button id="btn-close-insp" class="text-slate-400 hover:text-white text-sm px-1.5 py-0.5 rounded">✕</button>
+    </div>
+    <div class="flex items-center gap-2 py-2 border-b border-slate-700/60">
+      <button id="btn-follow-citizen" class="flex-1 py-1.5 px-2 rounded-lg bg-sky-600/80 text-xs font-medium text-white">👁️ Следить камерой</button>
+      <div class="text-right">
+        <div class="text-[10px] text-slate-400">Кошелек</div>
+        <div id="insp-money" class="text-xs font-mono font-bold text-emerald-400">$0</div>
+      </div>
+    </div>
+    <div class="flex-1 overflow-y-auto scrollbar-thin pr-1 space-y-2.5 pt-2 text-xs">
+      <div class="bg-slate-900/75 rounded-lg p-2 border border-slate-700/50">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-0.5">Сейчас делает</div>
+        <div id="insp-action" class="text-slate-200 font-medium mb-1.5">...</div>
+        <div class="text-[10px] uppercase tracking-wider text-amber-400 mb-0.5">💭 Мысли / Реплика</div>
+        <div id="insp-thought" class="text-slate-200 italic leading-relaxed">«...»</div>
+      </div>
+      <div><div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Состояние</div><div class="space-y-1" id="insp-needs"></div></div>
+      <div><div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Характер</div><div class="space-y-1" id="insp-traits"></div></div>
+      <div><div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Семья и связи</div><div id="insp-relations" class="text-slate-300 space-y-0.5"></div></div>
+      <div><div class="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Память</div><div id="insp-memories" class="space-y-1 text-[11px] text-slate-400"></div></div>
+    </div>
+  </div>
+
+  <!-- Full Citizen Roster Modal -->
+  <div id="roster-modal" class="fixed inset-0 z-40 bg-black/65 hidden items-center justify-center p-3">
+    <div class="glass rounded-xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-3.5 border-b border-slate-700/60 flex items-center justify-between gap-2">
+        <h3 class="text-sm sm:text-base font-bold text-white">👥 Все жители города (<span id="roster-count">0</span>)</h3>
+        <button id="btn-close-roster" class="text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800 text-xs">✕ Закрыть</button>
+      </div>
+      <div class="p-2.5 border-b border-slate-700/60 flex flex-wrap gap-2 items-center">
+        <input id="roster-search" type="text" placeholder="Поиск по имени..." class="flex-1 min-w-[140px] bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white outline-none focus:border-sky-500" />
+        <select id="roster-filter" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white outline-none">
+          <option value="all">Все роли</option>
+          <option value="police">Полиция</option>
+          <option value="criminal">Преступники</option>
+          <option value="philanthropist">Филантропы</option>
+          <option value="worker">Рабочие / Врачи / Учителя</option>
+          <option value="child">Школьники</option>
+          <option value="retired">Пенсионеры</option>
+        </select>
+      </div>
+      <div id="roster-list" class="flex-1 overflow-y-auto scrollbar-thin p-2 space-y-1.5 text-xs"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { clone } from 'three/addons/utils/SkeletonUtils.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    const SEASONS = [
+      { id: 'spring', name: 'Весна', icon: '🌸', ground: 0x3b6335, tree: 0x3f8f3f, skyDay: 0x7ec8e3, tempBase: 15 },
+      { id: 'summer', name: 'Лето',  icon: '☀️', ground: 0x3a6e2f, tree: 0x2a782f, skyDay: 0x67b7e1, tempBase: 28 },
+      { id: 'autumn', name: 'Осень', icon: '🍂', ground: 0x6b5c34, tree: 0xc26520, skyDay: 0x99aabb, tempBase: 9  },
+      { id: 'winter', name: 'Зима',  icon: '❄️', ground: 0xd0e2f2, tree: 0x8aa0b5, skyDay: 0xbac8d6, tempBase: -7 }
+    ];
+    const HOUR_LABELS = {
+      0: 'Пауза (время остановлено)',
+      1: '1 игровой час = 6 мин 15 сек (сутки 2 ч 30 мин)',
+      2: '1 игровой час = 3 мин 7 сек',
+      5: '1 игровой час = 1 мин 15 сек',
+      10: '1 игровой час = 37.5 сек',
+      25: '1 игровой час = 15 сек',
+      50: '1 игровой час = 7.5 сек'
+    };
+    const ROLE_NAMES = { child: 'Школьник', worker: 'Рабочий', police: 'Полицейский', criminal: 'Преступник', philanthropist: 'Филантроп', doctor: 'Врач', teacher: 'Учитель', retired: 'Пенсионер' };
+
+    const rand = (min, max) => min + Math.random() * (max - min);
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    function makeAsphaltTex() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1f242d'; ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 4000; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.09)';
+        ctx.fillRect(Math.random()*256, Math.random()*256, 2, 2);
+      }
+      ctx.fillStyle = '#64748b'; ctx.fillRect(0, 0, 256, 14); ctx.fillRect(0, 242, 256, 14);
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(20, 125, 70, 5); ctx.fillRect(150, 125, 70, 5);
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+    }
+
+    function makeGrassTex() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0,0,256,256);
+      for (let i = 0; i < 4500; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.09)' : 'rgba(255,255,255,0.07)';
+        ctx.fillRect(Math.random()*256, Math.random()*256, 3, 3);
+      }
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(18,18); return t;
+    }
+
+    function makeFacadeTex(hex, style, nightLit) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#' + hex.toString(16).padStart(6, '0'); ctx.fillRect(0, 0, 256, 256);
+      const cols = style === 'glass' ? 6 : 4, rows = style === 'glass' ? 7 : 5;
+      const px = 256 / cols, py = 216 / rows;
+      for (let r = 0; r < rows; r++) for (let cl = 0; cl < cols; cl++) {
+        const lit = nightLit && Math.random() < 0.65;
+        ctx.fillStyle = lit ? '#fde047' : (style === 'glass' ? '#0f172a' : '#1e293b');
+        ctx.fillRect(cl*px+8, r*py+10, px-16, py-16);
+        ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 2;
+        ctx.strokeRect(cl*px+8, r*py+10, px-16, py-16);
+      }
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 222, 256, 34);
+      ctx.fillStyle = style === 'neon' ? '#ec4899' : '#38bdf8'; ctx.fillRect(14, 224, 228, 4);
+      ctx.fillStyle = nightLit ? '#fef08a' : '#475569'; ctx.fillRect(96, 234, 64, 22);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x7ec8e3);
+    scene.fog = new THREE.FogExp2(0x7ec8e3, 0.0042);
+
+    const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.5, 450);
+    camera.position.set(36, 30, 36);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    document.getElementById('canvas-wrap').appendChild(renderer.domElement);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2.1;
+    controls.minDistance = 7; controls.maxDistance = 140;
+
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.4);
+    sunLight.position.set(60, 80, 45); sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.left = -78; sunLight.shadow.camera.right = 78;
+    sunLight.shadow.camera.top = 78; sunLight.shadow.camera.bottom = -78;
+    scene.add(sunLight, new THREE.AmbientLight(0xffffff, 0.45));
+
+    const clouds = [], cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.65 });
+    for (let i = 0; i < 12; i++) {
+      const cg = new THREE.Group();
+      for (let p = 0; p < 3; p++) {
+        const puff = new THREE.Mesh(new THREE.BoxGeometry(rand(6,12), rand(1.8,3), rand(4,8)), cloudMat);
+        puff.position.set(rand(-4,4), rand(-0.5,0.5), rand(-2,2)); cg.add(puff);
+      }
+      cg.position.set(rand(-90,90), rand(38,52), rand(-90,90));
+      scene.add(cg); clouds.push(cg);
+    }
+
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x3b6335, map: makeGrassTex(), roughness: 0.9 });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(170, 170), groundMat);
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+    const aspH = makeAsphaltTex(); aspH.repeat.set(16, 1);
+    const aspV = makeAsphaltTex(); aspV.repeat.set(16, 1);
+    const roadMatH = new THREE.MeshStandardMaterial({ map: aspH, roughness: 0.8 });
+    const roadMatV = new THREE.MeshStandardMaterial({ map: aspV, roughness: 0.8 });
+    const swMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+    const ROAD_LINES = [-36, -12, 12, 36];
+
+    ROAD_LINES.forEach(p => {
+      const sw1 = new THREE.Mesh(new THREE.BoxGeometry(132, 0.14, 7.2), swMat); sw1.position.set(0, 0.05, p); sw1.receiveShadow = true;
+      const r1 = new THREE.Mesh(new THREE.PlaneGeometry(132, 5.6), roadMatH); r1.rotation.x = -Math.PI/2; r1.position.set(0, 0.13, p); r1.receiveShadow = true;
+      const sw2 = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.14, 132), swMat); sw2.position.set(p, 0.05, 0); sw2.receiveShadow = true;
+      const r2 = new THREE.Mesh(new THREE.PlaneGeometry(132, 5.6), roadMatV); r2.rotation.x = -Math.PI/2; r2.rotation.z = Math.PI/2; r2.position.set(p, 0.14, 0); r2.receiveShadow = true;
+      scene.add(sw1, r1, sw2, r2);
+    });
+
+    const zebraMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+    ROAD_LINES.forEach(rx => ROAD_LINES.forEach(rz => {
+      for (let s = -2; s <= 2; s++) {
+        const z1 = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.35), zebraMat); z1.rotation.x = -Math.PI/2; z1.position.set(rx+s*0.8, 0.15, rz+3.4);
+        const z2 = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 1.4), zebraMat); z2.rotation.x = -Math.PI/2; z2.position.set(rx+3.4, 0.15, rz+s*0.8);
+        scene.add(z1, z2);
+      }
+    }));
+
+    // Cars strictly on ROAD_LINES with zero building collisions
+    const cars = [], carBeams = [];
+    const carCols = [0xdc2626, 0xf59e0b, 0x2563eb, 0x059669, 0xe2e8f0, 0x1e293b, 0xdb2777];
+    for (let i = 0; i < 14; i++) {
+      const isCop = i < 3, isTaxi = !isCop && i < 6;
+      const axis = Math.random() < 0.5 ? 'x' : 'z', rc = pick(ROAD_LINES), dir = Math.random() < 0.5 ? 1 : -1;
+      const grp = new THREE.Group();
+      const col = isCop ? 0x1e293b : (isTaxi ? 0xfacc15 : pick(carCols));
+      const ch = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.62, 3.7), new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.4 }));
+      ch.position.y = 0.48; ch.castShadow = true;
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.52, 1.9), new THREE.MeshStandardMaterial({ color: isCop ? 0xf8fafc : col, roughness: 0.3 }));
+      cab.position.set(0, 1.02, -0.1); cab.castShadow = true;
+      const gl = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.36, 1.95), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.8 }));
+      gl.position.set(0, 1.02, -0.1);
+      const wg = new THREE.CylinderGeometry(0.32, 0.32, 0.25, 10); wg.rotateZ(Math.PI/2);
+      const wm = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+      [[-0.85,0.32,1.1],[0.85,0.32,1.1],[-0.85,0.32,-1.1],[0.85,0.32,-1.1]].forEach(([wx,wy,wz]) => {
+        const w = new THREE.Mesh(wg, wm); w.position.set(wx,wy,wz); grp.add(w);
+      });
+      if (isCop) {
+        const bL = new THREE.Mesh(new THREE.BoxGeometry(0.45,0.18,0.3), new THREE.MeshBasicMaterial({ color: 0xef4444 })); bL.position.set(-0.25,1.36,-0.1);
+        const bR = new THREE.Mesh(new THREE.BoxGeometry(0.45,0.18,0.3), new THREE.MeshBasicMaterial({ color: 0x3b82f6 })); bR.position.set(0.25,1.36,-0.1);
+        grp.add(bL, bR);
+      }
+      const beam = new THREE.Mesh(new THREE.ConeGeometry(1.6, 5.5, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+      beam.rotation.x = Math.PI/2; beam.position.set(0, 0.22, 4.5); beam.visible = false;
+      carBeams.push(beam);
+      grp.add(ch, cab, gl, beam);
+      if (axis === 'x') { grp.position.set(rand(-60,60), 0.14, rc + dir*1.3); grp.rotation.y = dir > 0 ? Math.PI/2 : -Math.PI/2; }
+      else { grp.position.set(rc - dir*1.3, 0.14, rand(-60,60)); grp.rotation.y = dir > 0 ? 0 : Math.PI; }
+      scene.add(grp); cars.push({ grp, axis, dir, speed: rand(7, 12) });
+    }
+
+    const pCount = 900, pGeo = new THREE.BufferGeometry(), pPos = new Float32Array(pCount*3);
+    for (let i = 0; i < pCount; i++) { pPos[i*3] = rand(-75,75); pPos[i*3+1] = rand(0,45); pPos[i*3+2] = rand(-75,75); }
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    const pMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.45, transparent: true, opacity: 0.75 });
+    const weatherPts = new THREE.Points(pGeo, pMat); weatherPts.visible = false; scene.add(weatherPts);
+
+    const gltfLoader = new GLTFLoader();
+    let humanGltf = null, customCityLoaded = false;
+    gltfLoader.load('./models/city.glb', (g) => {
+      g.scene.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      scene.add(g.scene); customCityLoaded = true;
+    }, undefined, () => {});
+    gltfLoader.load('./models/human.glb', (g) => { humanGltf = g; }, undefined, () => {});
+
+    const bldgGroup = new THREE.Group(); scene.add(bldgGroup);
+    const citizenGroup = new THREE.Group(); scene.add(citizenGroup);
+    const fxGroup = new THREE.Group(); scene.add(fxGroup);
+    const actors = new Map(), buildingShells = [], buildingMats = [], streetLamps = [], lightPools = [], treeLeaves = [];
+    const activeFX = [], floatingBubbles = [];
+    let latestWorld = null, buildingsBuilt = false, selectedId = null, followSelected = false, showLabels = true, forceXray = false, labelEls = [], wasNight = null;
+
+    function addPalm(x, z) {
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 4.2, 6), new THREE.MeshStandardMaterial({ color: 0x785032 }));
+      tr.position.set(x, 2.1, z); tr.castShadow = true; bldgGroup.add(tr);
+      const fm = new THREE.MeshStandardMaterial({ color: 0x2f8537 });
+      for (let a = 0; a < 5; a++) {
+        const f = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, 2.2), fm);
+        const ang = (a/5)*Math.PI*2;
+        f.position.set(x+Math.sin(ang)*0.9, 4.1, z+Math.cos(ang)*0.9);
+        f.rotation.y = ang; f.rotation.x = 0.35; f.castShadow = true;
+        bldgGroup.add(f); treeLeaves.push(f);
+      }
+    }
+
+    // Sims-style 3D interior furniture so you see people at home/work/cafe!
+    function buildInterior(b) {
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(b.w - 0.3, b.d - 0.3), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 }));
+      floor.rotation.x = -Math.PI/2; floor.position.set(b.x, 0.18, b.z);
+      bldgGroup.add(floor);
+
+      if (b.type === 'home' || b.type === 'hospital') {
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.55, 1.3), new THREE.MeshStandardMaterial({ color: 0x3b82f6 }));
+        bed.position.set(b.x - 2.2, 0.45, b.z - 2.0);
+        const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 1.1), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        pillow.position.set(b.x - 2.9, 0.78, b.z - 2.0);
+        const tbl = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.7, 1.5), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+        tbl.position.set(b.x + 1.8, 0.45, b.z + 1.8);
+        bldgGroup.add(bed, pillow, tbl);
+      } else if (b.type === 'office' || b.type === 'school') {
+        [[-2, -1.5], [2, -1.5], [-2, 1.5], [2, 1.5]].forEach(([dx, dz]) => {
+          const desk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.7, 1.0), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+          desk.position.set(b.x + dx, 0.45, b.z + dz);
+          const mon = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.1), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+          mon.position.set(b.x + dx, 1.05, b.z + dz - 0.2);
+          bldgGroup.add(desk, mon);
+        });
+      } else if (b.type === 'cafe' || b.type === 'shop') {
+        const counter = new THREE.Mesh(new THREE.BoxGeometry(4.5, 1.0, 1.2), new THREE.MeshStandardMaterial({ color: 0xb45309 }));
+        counter.position.set(b.x, 0.6, b.z - 2.2);
+        bldgGroup.add(counter);
+        [[-2, 1.5], [2, 1.5]].forEach(([tx, tz]) => {
+          const t = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.7, 10), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+          t.position.set(b.x + tx, 0.45, b.z + tz); bldgGroup.add(t);
+        });
+      } else if (b.type === 'police') {
+        const bars = new THREE.Mesh(new THREE.BoxGeometry(3.5, 2.2, 0.15), new THREE.MeshStandardMaterial({ color: 0x94a3b8, wireframe: true }));
+        bars.position.set(b.x, 1.2, b.z - 1.5); bldgGroup.add(bars);
+      }
+    }
+
+    function buildFallbackCity(buildings) {
+      if (buildingsBuilt || customCityLoaded) return;
+      buildingsBuilt = true;
+      const labelsLayer = document.getElementById('labels-layer');
+      labelEls = buildings.map(b => {
+        if (b.type === 'park') {
+          const p = new THREE.Mesh(new THREE.BoxGeometry(b.w, 0.25, b.d), new THREE.MeshStandardMaterial({ color: 0x3a7034, roughness: 0.9 }));
+          p.position.set(b.x, 0.12, b.z); p.receiveShadow = true;
+          const fount = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 0.65, 16), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+          fount.position.set(b.x, 0.45, b.z);
+          const water = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 0.7, 16), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.1, metalness: 0.6 }));
+          water.position.set(b.x, 0.48, b.z);
+          bldgGroup.add(p, fount, water);
+          [[-5,-5],[5,-5],[-5,5],[5,5]].forEach(([tx,tz]) => addPalm(b.x+tx, b.z+tz));
+        } else if (b.type !== 'alley') {
+          buildInterior(b);
+          const dayTex = makeFacadeTex(b.color, b.style, false);
+          const nightTex = makeFacadeTex(b.color, b.style, true);
+          const sm = new THREE.MeshStandardMaterial({ map: dayTex, roughness: b.style === 'glass' ? 0.25 : 0.75, transparent: true, opacity: 1.0 });
+          const rm = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85, transparent: true, opacity: 1.0 });
+          buildingMats.push({ mat: sm, dayTex, nightTex });
+          const shell = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), [sm, sm, rm, rm, sm, sm]);
+          shell.position.set(b.x, b.h/2, b.z); shell.castShadow = true; shell.receiveShadow = true;
+          bldgGroup.add(shell);
+          buildingShells.push({ b, shell, sm, rm });
+        }
+        const el = document.createElement('div');
+        el.className = 'bldg-label'; el.textContent = b.label || b.name;
+        labelsLayer.appendChild(el);
+        return { b, el };
+      });
+
+      [-32,-16,16,32].forEach(x => [-32,-16,16,32].forEach(z => {
+        const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.14,4.5,6), new THREE.MeshStandardMaterial({ color: 0x334155 })); lp.position.set(x, 2.25, z);
+        const bb = new THREE.Mesh(new THREE.SphereGeometry(0.32,8,8), new THREE.MeshBasicMaterial({ color: 0xfef08a })); bb.position.set(x, 4.6, z);
+        const pl = new THREE.Mesh(new THREE.CircleGeometry(3.8,16), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.16, depthWrite: false }));
+        pl.rotation.x = -Math.PI/2; pl.position.set(x, 0.16, z); pl.visible = false;
+        bldgGroup.add(lp, bb, pl); streetLamps.push(bb); lightPools.push(pl);
+      }));
+      [[-16,-6],[-16,6],[16,-6],[16,6],[-6,-16],[6,-16],[-6,16],[6,16]].forEach(([px,pz]) => addPalm(px,pz));
+    }
+
+    function createFallbackHuman(c) {
+      const g = new THREE.Group();
+      const s = c.age < 12 ? 0.68 : c.age < 18 ? 0.88 : 1.05;
+      const shirt = new THREE.MeshStandardMaterial({ color: c.color, roughness: 0.6 });
+      const pants = new THREE.MeshStandardMaterial({ color: c.role === 'police' ? 0x1e3a8a : 0x1e293b, roughness: 0.8 });
+      const skin = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.7 });
+      const hair = new THREE.MeshStandardMaterial({ color: c.role === 'police' ? 0x1d4ed8 : (c.hairColor || 0x1c1917) });
+
+      const bodyPivot = new THREE.Group();
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.18*s, 0.65*s, 0.2*s), pants); legL.position.set(-0.12*s, 0.35*s, 0); legL.castShadow = true;
+      const legR = new THREE.Mesh(new THREE.BoxGeometry(0.18*s, 0.65*s, 0.2*s), pants); legR.position.set(0.12*s, 0.35*s, 0); legR.castShadow = true;
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46*s, 0.65*s, 0.26*s), shirt); torso.position.y = 0.98*s; torso.castShadow = true;
+      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.14*s, 0.56*s, 0.16*s), shirt); armL.position.set(-0.32*s, 0.95*s, 0); armL.castShadow = true;
+      const armR = new THREE.Mesh(new THREE.BoxGeometry(0.14*s, 0.56*s, 0.16*s), shirt); armR.position.set(0.32*s, 0.95*s, 0); armR.castShadow = true;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.3*s, 0.32*s, 0.3*s), skin); head.position.y = 1.48*s; head.castShadow = true;
+      const hr = new THREE.Mesh(new THREE.BoxGeometry(0.33*s, 0.14*s, 0.34*s), hair); hr.position.y = 1.63*s;
+      bodyPivot.add(legL, legR, torso, armL, armR, head, hr);
+
+      const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 2.2, 8), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.position.y = 1.1; hit.userData.cid = c.id;
+      g.add(bodyPivot, hit);
+      g.userData = { bodyPivot, legL, legR, armL, armR, shirt, cid: c.id, phase: Math.random()*6 };
+      return g;
+    }
+
+    let ws = null;
+    function connectWS() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}`);
+      ws.onopen = () => { document.getElementById('conn-dot').textContent = '🟢'; };
+      ws.onclose = () => { document.getElementById('conn-dot').textContent = '🟡'; setTimeout(connectWS, 2000); };
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        latestWorld = msg.world;
+        if (msg.fx?.length) {
+          msg.fx.forEach(f => {
+            activeFX.push({ ...f, ttl: 2.2 });
+            floatingBubbles.push({ x: f.x1, y: 2.5, z: f.z1, text: f.text, ttl: 4.0, border: '#' + f.color.toString(16).padStart(6, '0') });
+          });
+        }
+        buildFallbackCity(latestWorld.buildings);
+        syncActors(latestWorld);
+        renderHUD(latestWorld);
+        if (selectedId) renderInspector();
+        if (!document.getElementById('roster-modal').classList.contains('hidden')) renderRoster();
+      };
+    }
+    connectWS();
+
+    function syncActors(w) {
+      const ids = new Set();
+      for (const c of w.citizens) {
+        ids.add(c.id);
+        let a = actors.get(c.id);
+        if (!a) {
+          let model, mixer = null, actions = {};
+          if (humanGltf) {
+            model = clone(humanGltf.scene);
+            model.traverse(n => { if (n.isMesh) { n.userData.cid = c.id; n.castShadow = true; } });
+            mixer = new THREE.AnimationMixer(model);
+            const walk = THREE.AnimationClip.findByName(humanGltf.animations, 'Walk');
+            const idle = THREE.AnimationClip.findByName(humanGltf.animations, 'Idle');
+            if (walk) actions.walk = mixer.clipAction(walk);
+            if (idle) actions.idle = mixer.clipAction(idle);
+          } else {
+            model = createFallbackHuman(c);
+          }
+          citizenGroup.add(model);
+          a = { model, mixer, actions, cur: null, tx: c.x, tz: c.z, state: c.state, posture: c.posture, facing: c.facing };
+          actors.set(c.id, a);
+        }
+        a.tx = c.x; a.tz = c.z; a.state = c.state; a.posture = c.posture; a.facing = c.facing;
+        if (a.model.userData.shirt) a.model.userData.shirt.color.setHex(c.color);
+        if (a.mixer) {
+          const act = c.state === 'moving' ? a.actions.walk : a.actions.idle;
+          if (act && a.cur !== act) { a.cur?.fadeOut(0.2); act.reset().fadeIn(0.2).play(); a.cur = act; }
+        }
+      }
+      for (const [id, a] of actors) {
+        if (!ids.has(id)) { citizenGroup.remove(a.model); actors.delete(id); }
+      }
+    }
+
+    function renderHUD(w) {
+      const totalDays = Math.floor(w.totalGameSeconds / 86400);
+      const sec = w.totalGameSeconds % 86400;
+      const sIdx = Math.floor(totalDays / 3);
+      const s = SEASONS[sIdx % 4];
+      const yr = Math.floor(sIdx / 4) + 1, day = (totalDays % 3) + 1;
+      const hh = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+
+      document.getElementById('season-icon').textContent = s.icon;
+      document.getElementById('world-date').textContent = `Год ${yr} · ${s.name}, День ${day}`;
+      document.getElementById('world-time').textContent = `${hh}:${mm}`;
+      document.getElementById('weather-label').textContent = `${w.weather === 'snow' ? 'Снегопад' : w.weather === 'rain' ? 'Дождь' : 'Ясно'} · ${s.tempBase}°C`;
+      document.getElementById('pop-summary').textContent = `Жителей: ${w.citizens.length}`;
+      document.getElementById('stat-crimes').textContent = w.stats.crimes;
+      document.getElementById('stat-arrests').textContent = w.stats.arrests;
+      document.getElementById('stat-charity').textContent = w.stats.charity;
+      document.getElementById('stat-lifecycle').textContent = `${w.stats.births}/${w.stats.deaths}`;
+      document.getElementById('hour-duration-label').textContent = HOUR_LABELS[w.speed] || '';
+
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        const sp = Number(btn.dataset.speed);
+        btn.className = sp === w.speed ? 'speed-btn px-1.5 py-0.5 rounded text-[11px] bg-amber-600 text-white font-semibold' : 'speed-btn px-1.5 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300';
+      });
+      document.getElementById('chronicle-list').innerHTML = w.chronicle.slice(0, 16)
+        .map(ev => `<div class="leading-snug"><span class="text-[10px] text-slate-500 font-mono mr-1">${ev.time}</span>${ev.text}</div>`).join('');
+
+      groundMat.color.setHex(s.ground);
+      treeLeaves.forEach(t => t.material.color.setHex(s.tree));
+      const angle = (sec / 86400 - 0.25) * Math.PI * 2;
+      const daylight = Math.max(0, Math.min(1, (Math.sin(angle) + 0.2) / 0.9));
+      const sunset = Math.max(0, 1 - Math.abs(daylight - 0.35) * 3.5);
+      const sky = new THREE.Color(0x070b14).lerp(new THREE.Color(s.skyDay), daylight).lerp(new THREE.Color(0xf97316), sunset * 0.45);
+      scene.background.copy(sky); scene.fog.color.copy(sky);
+      sunLight.intensity = 0.25 + daylight * 1.15;
+
+      const lampsOn = daylight < 0.38;
+      streetLamps.forEach(b => b.material.color.setHex(lampsOn ? 0xfef08a : 0x475569));
+      lightPools.forEach(p => p.visible = lampsOn);
+      carBeams.forEach(b => b.visible = lampsOn);
+      if (wasNight !== lampsOn) {
+        wasNight = lampsOn;
+        buildingMats.forEach(bm => { bm.mat.map = lampsOn ? bm.nightTex : bm.dayTex; bm.mat.needsUpdate = true; });
+      }
+      weatherPts.visible = w.weather !== 'clear';
+      if (weatherPts.visible) {
+        pMat.color.setHex(w.weather === 'snow' ? 0xffffff : 0x93c5fd);
+        pMat.size = w.weather === 'snow' ? 0.55 : 0.3;
+      }
+    }
+
+    function renderInspector() {
+      if (!selectedId || !latestWorld) return;
+      const c = latestWorld.citizens.find(x => x.id === selectedId);
+      if (!c) return;
+      document.getElementById('insp-name').textContent = c.name;
+      document.getElementById('insp-role-badge').textContent = ROLE_NAMES[c.role] || 'Житель';
+      document.getElementById('insp-sub').textContent = `${c.age} лет · ${c.gender === 'M' ? 'Муж.' : 'Жен.'}`;
+      document.getElementById('insp-money').textContent = `$${Math.floor(c.money)}`;
+      document.getElementById('insp-action').textContent = c.actionText;
+      document.getElementById('insp-thought').textContent = c.thought;
+      const bar = (l, v, col) => `<div><div class="flex justify-between text-[11px]"><span>${l}</span><span>${Math.round(v)}%</span></div><div class="h-1.5 bg-slate-800 rounded-full"><div class="h-full ${col} rounded-full" style="width:${Math.round(v)}%"></div></div></div>`;
+      document.getElementById('insp-needs').innerHTML = bar('Сытость', c.hunger, 'bg-amber-400') + bar('Энергия', c.energy, 'bg-sky-400') + bar('Здоровье', c.health, 'bg-emerald-400');
+      document.getElementById('insp-traits').innerHTML = bar('Доброта', c.kindness, 'bg-emerald-500') + bar('Законопослушность', c.lawfulness, 'bg-blue-500') + bar('Доверие', c.trust, 'bg-teal-400') + bar('Стресс', c.stress, 'bg-rose-500');
+      document.getElementById('insp-relations').innerHTML = `<div>Детей: ${c.childrenIds.length} · Друзей: ${c.friends.length} · Врагов: ${c.enemies.length}</div>`;
+      document.getElementById('insp-memories').innerHTML = c.memories.map(m => `<div class="bg-slate-900/50 px-2 py-1 rounded">• ${m}</div>`).join('');
+    }
+
+    function renderRoster() {
+      if (!latestWorld) return;
+      const q = document.getElementById('roster-search').value.trim().toLowerCase();
+      const f = document.getElementById('roster-filter').value;
+      const list = latestWorld.citizens.filter(c => {
+        if (q && !c.name.toLowerCase().includes(q)) return false;
+        if (f === 'all') return true;
+        if (f === 'worker') return ['worker', 'doctor', 'teacher'].includes(c.role);
+        return c.role === f;
+      });
+      document.getElementById('roster-count').textContent = list.length;
+      document.getElementById('roster-list').innerHTML = list.map(c => `
+        <div data-id="${c.id}" class="roster-row flex items-center justify-between gap-2 bg-slate-900/70 hover:bg-slate-800 border border-slate-700/50 rounded-lg p-2 cursor-pointer transition">
+          <div>
+            <div class="font-semibold text-white">${c.name} <span class="text-[10px] text-slate-400 font-normal">(${c.age} л.)</span></div>
+            <div class="text-[11px] text-slate-300">${ROLE_NAMES[c.role] || 'Житель'} · ${c.actionText}</div>
+            <div class="text-[10px] text-slate-400">Доброта: ${Math.round(c.kindness)}% · Закон: ${Math.round(c.lawfulness)}% · Стресс: ${Math.round(c.stress)}%</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-mono font-bold text-emerald-400">$${Math.floor(c.money)}</div>
+            <div class="text-[10px] text-sky-400">Перейти →</div>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.roster-row').forEach(row => {
+        row.onclick = () => {
+          const cid = Number(row.dataset.id);
+          selectedId = cid;
+          followSelected = true;
+          document.getElementById('btn-follow-citizen').textContent = '👁️ Слежение: ВКЛ';
+          document.getElementById('roster-modal').classList.add('hidden');
+          document.getElementById('roster-modal').classList.remove('flex');
+          document.getElementById('inspector-panel').classList.remove('hidden');
+          document.getElementById('inspector-panel').classList.add('flex');
+          if (actors.has(cid)) {
+            const p = actors.get(cid).model.position;
+            controls.target.set(p.x, 1, p.z);
+            camera.position.set(p.x + 14, 14, p.z + 14);
+          }
+          renderInspector();
+        };
+      });
+    }
+
+    const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener('pointerdown', e => { downPos = { x: e.clientX, y: e.clientY }; });
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+      ndc.x = (e.clientX / innerWidth) * 2 - 1; ndc.y = -(e.clientY / innerHeight) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObjects(citizenGroup.children, true);
+      if (hits.length) {
+        let obj = hits[0].object;
+        while (obj && !obj.userData.cid) obj = obj.parent;
+        if (obj?.userData.cid) {
+          selectedId = obj.userData.cid;
+          document.getElementById('inspector-panel').classList.remove('hidden');
+          document.getElementById('inspector-panel').classList.add('flex');
+          renderInspector();
+        }
+      }
+    });
+
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.onclick = () => ws?.readyState === 1 && ws.send(JSON.stringify({ type: 'setSpeed', speed: Number(btn.dataset.speed) }));
+    });
+    document.getElementById('btn-open-roster').onclick = () => {
+      document.getElementById('roster-modal').classList.remove('hidden');
+      document.getElementById('roster-modal').classList.add('flex');
+      renderRoster();
+    };
+    document.getElementById('btn-close-roster').onclick = () => {
+      document.getElementById('roster-modal').classList.add('hidden');
+      document.getElementById('roster-modal').classList.remove('flex');
+    };
+    document.getElementById('roster-search').oninput = renderRoster;
+    document.getElementById('roster-filter').onchange = renderRoster;
+    document.getElementById('btn-toggle-xray').onclick = () => {
+      forceXray = !forceXray;
+      document.getElementById('btn-toggle-xray').className = forceXray ? 'px-2 py-1 rounded bg-sky-600 text-[11px] text-white' : 'px-2 py-1 rounded bg-slate-800 text-[11px] text-slate-200';
+    };
+    document.getElementById('btn-toggle-labels').onclick = () => { showLabels = !showLabels; };
+    document.getElementById('btn-toggle-chronicle').onclick = () => { document.getElementById('chronicle-box').classList.toggle('hidden'); };
+    document.getElementById('btn-close-insp').onclick = () => { selectedId = null; followSelected = false; document.getElementById('inspector-panel').classList.add('hidden'); };
+    document.getElementById('btn-follow-citizen').onclick = () => { followSelected = !followSelected; document.getElementById('btn-follow-citizen').textContent = followSelected ? '👁️ Слежение: ВКЛ' : '👁️ Следить камерой'; };
+    document.getElementById('btn-reset-cam').onclick = () => { followSelected = false; controls.target.set(0, 0, 0); camera.position.set(36, 30, 36); };
+
+    const clock = new THREE.Clock(), tmpV = new THREE.Vector3();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.1, clock.getDelta()), t = clock.elapsedTime;
+      clouds.forEach(c => { c.position.x += dt * 0.8; if (c.position.x > 95) c.position.x = -95; });
+
+      const spd = latestWorld ? latestWorld.speed : 1;
+      if (spd > 0) {
+        const ms = Math.min(4, spd) * dt;
+        for (const car of cars) {
+          if (car.axis === 'x') { car.grp.position.x += car.dir * car.speed * ms; if (car.grp.position.x > 66) car.grp.position.x = -66; if (car.grp.position.x < -66) car.grp.position.x = 66; }
+          else { car.grp.position.z += car.dir * car.speed * ms; if (car.grp.position.z > 66) car.grp.position.z = -66; if (car.grp.position.z < -66) car.grp.position.z = 66; }
+        }
+      }
+
+      if (weatherPts.visible && latestWorld) {
+        const fall = latestWorld.weather === 'snow' ? 6 : 22;
+        const pos = weatherPts.geometry.attributes.position.array;
+        for (let i = 0; i < pCount; i++) { pos[i*3+1] -= fall * dt; if (pos[i*3+1] < 0) pos[i*3+1] = 45; }
+        weatherPts.geometry.attributes.position.needsUpdate = true;
+      }
+
+      actors.forEach(a => {
+        a.model.position.x += (a.tx - a.model.position.x) * 0.25;
+        a.model.position.z += (a.tz - a.model.position.z) * 0.25;
+        a.model.rotation.y = a.facing;
+        a.mixer?.update(dt);
+        if (a.model.userData.bodyPivot) {
+          const bp = a.model.userData.bodyPivot;
+          if (a.posture === 'sleep') { bp.rotation.x = -Math.PI / 2; bp.position.y = 0.65; }
+          else if (a.posture === 'sit') { bp.rotation.x = 0; bp.position.y = -0.25; a.model.userData.legL.rotation.x = -1.3; a.model.userData.legR.rotation.x = -1.3; }
+          else {
+            bp.rotation.x = 0; bp.position.y = 0;
+            if (a.state === 'moving') {
+              const sw = Math.sin(t * 10 + a.model.userData.phase) * 0.5;
+              a.model.userData.legL.rotation.x = sw; a.model.userData.legR.rotation.x = -sw;
+              a.model.userData.armL.rotation.x = -sw * 0.8; a.model.userData.armR.rotation.x = sw * 0.8;
+            } else if (a.state === 'talking') {
+              const tk = Math.sin(t * 11 + a.model.userData.phase) * 0.45 - 0.5;
+              a.model.userData.legL.rotation.x = 0; a.model.userData.legR.rotation.x = 0;
+              a.model.userData.armL.rotation.x = tk; a.model.userData.armR.rotation.x = -tk * 0.6 - 0.3;
+            } else {
+              a.model.userData.legL.rotation.x = 0; a.model.userData.legR.rotation.x = 0;
+              a.model.userData.armL.rotation.x = 0; a.model.userData.armR.rotation.x = 0;
+            }
+          }
+        }
+      });
+
+      // Sims-style X-Ray transparency when zoomed in or forceXray is active
+      const camDist = camera.position.distanceTo(controls.target);
+      buildingShells.forEach(({ b, shell, sm, rm }) => {
+        const dToTarget = Math.hypot(b.x - controls.target.x, b.z - controls.target.z);
+        const seeInside = forceXray || (camDist < 34 && dToTarget < 18);
+        sm.opacity = seeInside ? 0.16 : 1.0;
+        rm.opacity = seeInside ? 0.08 : 1.0;
+        shell.castShadow = !seeInside;
+      });
+
+      while (fxGroup.children.length) fxGroup.remove(fxGroup.children[0]);
+      for (let i = activeFX.length - 1; i >= 0; i--) {
+        const fx = activeFX[i]; fx.ttl -= dt;
+        if (fx.ttl <= 0) { activeFX.splice(i, 1); continue; }
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(fx.x1, 1.1, fx.z1), new THREE.Vector3(fx.x2, 1.1, fx.z2)]),
+          new THREE.LineBasicMaterial({ color: fx.color })
+        );
+        fxGroup.add(line);
+      }
+
+      if (followSelected && selectedId && actors.has(selectedId)) {
+        const p = actors.get(selectedId).model.position;
+        controls.target.lerp(new THREE.Vector3(p.x, 1, p.z), 0.1);
+      }
+      controls.update();
+      renderer.render(scene, camera);
+
+      for (const item of labelEls) {
+        if (!showLabels) { item.el.style.display = 'none'; continue; }
+        tmpV.set(item.b.x, item.b.h + 1.8, item.b.z).project(camera);
+        if (tmpV.z > 1 || tmpV.z < -1) item.el.style.display = 'none';
+        else { item.el.style.display = 'block'; item.el.style.left = `${(tmpV.x * 0.5 + 0.5) * innerWidth}px`; item.el.style.top = `${(-tmpV.y * 0.5 + 0.5) * innerHeight}px`; }
+      }
+
+      document.querySelectorAll('.citizen-pill, .event-bubble').forEach(el => el.remove());
+      const labelsLayer = document.getElementById('labels-layer');
+      if (latestWorld && camDist < 46) {
+        let count = 0;
+        for (const c of latestWorld.citizens) {
+          if (count >= 20) continue;
+          tmpV.set(c.x, 2.0, c.z).project(camera);
+          if (tmpV.z <= 1 && tmpV.z >= -1) {
+            const p = document.createElement('div');
+            p.className = 'citizen-pill'; p.textContent = c.shortBadge || c.actionText;
+            p.style.left = `${(tmpV.x * 0.5 + 0.5) * innerWidth}px`; p.style.top = `${(-tmpV.y * 0.5 + 0.5) * innerHeight}px`;
+            labelsLayer.appendChild(p); count++;
+          }
+        }
+      }
+      for (let i = floatingBubbles.length - 1; i >= 0; i--) {
+        const fb = floatingBubbles[i]; fb.ttl -= dt; fb.y += dt * 0.5;
+        if (fb.ttl <= 0) { floatingBubbles.splice(i, 1); continue; }
+        tmpV.set(fb.x, fb.y, fb.z).project(camera);
+        if (tmpV.z <= 1 && tmpV.z >= -1) {
+          const el = document.createElement('div');
+          el.className = 'event-bubble'; el.textContent = fb.text; el.style.borderColor = fb.border;
+          el.style.left = `${(tmpV.x * 0.5 + 0.5) * innerWidth}px`; el.style.top = `${(-tmpV.y * 0.5 + 0.5) * innerHeight}px`;
+          labelsLayer.appendChild(el);
+        }
+      }
+    }
+    animate();
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+  </script>
+</body>
+</html>
