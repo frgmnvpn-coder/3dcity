@@ -1,0 +1,16 @@
+{
+  "name": "autonomous-3d-city-24-7",
+  "version": "2.0.0",
+  "description": "Turnkey 24/7 Autonomous 3D City Simulation with Real-Time WebSocket Sync",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.16.0"
+  }
+}
